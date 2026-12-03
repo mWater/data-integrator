@@ -3,7 +3,8 @@
 Payload-opaque job executor over rootless podman + gVisor. Owns sandboxing, resource
 limits, mounts (`/in` read-only, `/work`, `/out`, extra read-only host paths), and the
 egress policy (public internet allowed; private, link-local, CGNAT and any
-deployment-listed addresses denied via nftables in the rootless infra netns). Knows
+deployment-listed addresses denied, and mail delivery on TCP port 25 denied to every
+destination, via nftables in the rootless infra netns). Knows
 nothing about integrations, queues, or destinations.
 
 The package also carries the job contract types (`JobPayload`, `RunResult`,
@@ -116,6 +117,7 @@ Rootless podman with gVisor shapes the setup in four ways:
     chain filter_forward {
       type filter hook forward priority 0; policy accept;
       ct state established,related accept
+      tcp dport 25 drop
       ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10, ... } drop
       ip6 daddr { fc00::/7, fe80::/10, ... } drop
     }

@@ -5,6 +5,17 @@ the release's notes on the repository's Releases page, and says when a release
 changes the database (applied by `deploy/update.sh`) or the runtime images
 (rebuilt with `IMAGES=1`).
 
+## Unreleased
+
+- Integration jobs can no longer deliver mail. The sandbox's network rules
+  now drop new connections from jobs to TCP port 25, the port mail servers
+  use to deliver mail to each other, to every destination. Integrations read
+  from sources and have no reason to deliver mail, and mail sent from a job
+  would carry the host's address. Ports 465 and 587, which need an account on
+  a mail server, stay open, and nothing outside jobs is affected. A
+  deployment gets the rule by updating; the runtime images are unchanged.
+  Published as integration runner 0.3.1.
+
 ## 1.1.0 (2026-11-25)
 
 Corrections and additions made in response to UNICEF's review of release

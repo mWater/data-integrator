@@ -93,9 +93,9 @@ one without the others.
 gh auth refresh -h github.com -s write:packages,read:packages
 gh auth token | podman login ghcr.io -u <github-user> --password-stdin
 npm login                                  # an account in the @mwater npm org
-scripts/release-runner.sh 0.3.0 --dry-run  # stamps, builds, tests; pushes nothing
-scripts/release-runner.sh 0.3.0            # pushes images, publishes, commits, tags
-git push && git push origin runner-v0.3.0
+scripts/release-runner.sh X.Y.Z --dry-run  # stamps, builds, tests; pushes nothing
+scripts/release-runner.sh X.Y.Z            # pushes images, publishes, commits, tags
+git push && git push origin runner-vX.Y.Z
 ```
 
 The first push of a new image name creates it private on GitHub; make it

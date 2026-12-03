@@ -10,6 +10,12 @@ test("default ruleset drops private ranges and accepts established replies first
   assert.match(rules, /fc00::\/7, fe80::\/10/)
 })
 
+test("mail delivery (TCP port 25) is dropped to every destination, after established replies", () => {
+  const rules = buildRuleset()
+  assert.match(rules, /^\s*tcp dport 25 drop$/m)
+  assert.ok(rules.indexOf("ct state established,related accept") < rules.indexOf("tcp dport 25 drop"))
+})
+
 test("blocked addresses join the drop sets by family", () => {
   const rules = buildRuleset(["203.0.113.7", "198.51.100.0/24", "2001:db8::1", "2001:db8:1::/48"])
   assert.match(rules, /ip daddr \{ [^}]*203\.0\.113\.7, 198\.51\.100\.0\/24 \} drop/)
