@@ -92,7 +92,8 @@ one without the others.
 ```sh
 gh auth refresh -h github.com -s write:packages,read:packages
 gh auth token | podman login ghcr.io -u <github-user> --password-stdin
-npm login                                  # an account in the @mwater npm org
+pnpm login                                 # an account in the @mwater npm org; pnpm keeps its own login, apart from npm's
+pnpm whoami                                # prints the account when the login is good
 scripts/release-runner.sh X.Y.Z --dry-run  # stamps, builds, tests; pushes nothing
 scripts/release-runner.sh X.Y.Z            # pushes images, publishes, commits, tags
 git push && git push origin runner-vX.Y.Z

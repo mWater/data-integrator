@@ -11,7 +11,8 @@
 # images before anything leaves this machine. A failing test pushes nothing.
 #
 # Needs: clean git tree, podman logged in to ghcr.io (podman login ghcr.io),
-# npm logged in with publish rights on @mwater (pnpm login).
+# pnpm logged in with publish rights on @mwater (pnpm login; pnpm keeps its
+# own login, so npm login is not enough).
 set -euo pipefail
 
 VERSION="${1:-}"
