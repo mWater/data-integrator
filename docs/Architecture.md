@@ -71,8 +71,9 @@ Integration code runs only as sandboxed container jobs.
   Each run reserves its memory limit before its container starts and waits while the
   budget is full.
 - Network: public internet allowed; private address space denied (RFC 1918,
-  link-local including cloud metadata endpoints, carrier-grade NAT), enforced by
-  nftables rules in the jobs' network namespace. There is no hostname allowlist.
+  link-local including cloud metadata endpoints, carrier-grade NAT), and so is
+  mail delivery (TCP port 25) to any address, enforced by nftables rules in the
+  jobs' network namespace. There is no hostname allowlist.
 - Runtime images: `node` (Node 22) and `python` (on the GDAL small image). Python carries
   the geospatial stack (GDAL, rasterio, xarray, netCDF4/h5netcdf/h5py, cfgrib, numpy,
   scipy, pyproj, geopandas, pandas, spreadsheet readers, cdsapi, ecmwf-opendata); Node

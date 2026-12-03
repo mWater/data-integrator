@@ -10,6 +10,12 @@ export const EGRESS_TABLE = "integrator_egress"
 const BLOCKED_V4 = "10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10"
 const BLOCKED_V6 = "fc00::/7, fe80::/10"
 
+/**
+ * TCP port of mail delivery between servers (SMTP), dropped to every destination. Jobs read
+ * from sources and never deliver mail; mail sent from a job would carry the host's address.
+ */
+const BLOCKED_TCP_PORT = 25
+
 /** Shape of an address or CIDR accepted into the ruleset; anything else is rejected, not interpolated. */
 const V4 = /^\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?$/
 const V6 = /^[0-9a-fA-F:]+(\/\d{1,3})?$/
@@ -17,7 +23,8 @@ const V6 = /^[0-9a-fA-F:]+(\/\d{1,3})?$/
 /**
  * Renders the complete nftables ruleset; declare-delete-recreate makes it
  * idempotent. Extra addresses (a deployment's own public IPs, its private
- * network) join the default private-range drop set.
+ * network) join the default private-range drop set. New connections to the
+ * mail delivery port are dropped whatever their destination.
  */
 export function buildRuleset(blockedAddresses: string[] = []): string {
   const v4 = [BLOCKED_V4]
@@ -33,6 +40,7 @@ table inet ${EGRESS_TABLE} {
   chain filter_forward {
     type filter hook forward priority 0; policy accept;
     ct state established,related accept
+    tcp dport ${BLOCKED_TCP_PORT} drop
     ip daddr { ${v4.join(", ")} } drop
     ip6 daddr { ${v6.join(", ")} } drop
   }
