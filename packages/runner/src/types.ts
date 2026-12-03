@@ -105,7 +105,7 @@ export interface RunnerOptions {
   podmanPath?: string
   /** Dedicated bridge network for jobs; required for egress filtering. */
   network?: string
-  /** "public-only" (default) blocks private/link-local egress; "open" skips rules. */
+  /** "public-only" (default) blocks private/link-local egress and mail delivery (TCP port 25); "open" skips rules. */
   egress?: "public-only" | "open"
   /**
    * Additional destinations blocked under "public-only": IPv4/IPv6 addresses

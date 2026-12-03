@@ -33,9 +33,14 @@ REPOSITORY="ghcr.io/mwater/integration-runtime"
 NODE_IMAGE="$REPOSITORY-node:$VERSION"
 PYTHON_IMAGE="$REPOSITORY-python:$VERSION"
 
+STAMPED_PACKAGES="packages/runner/package.json runtimes/node/package.json runtimes/python/package.json"
+
 echo "== stamping $VERSION"
+# The runner package and the two runtime packages, which carry the version of their images.
 # npm version refuses a no-op, so write the field directly
-node -e 'const fs=require("fs");const p="packages/runner/package.json";const j=JSON.parse(fs.readFileSync(p));j.version=process.argv[1];fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n")' "$VERSION"
+for p in $STAMPED_PACKAGES; do
+  node -e 'const fs=require("fs");const p=process.argv[2];const j=JSON.parse(fs.readFileSync(p));j.version=process.argv[1];fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n")' "$VERSION" "$p"
+done
 sed -i "s/^export const RUNTIME_VERSION = \".*\"/export const RUNTIME_VERSION = \"$VERSION\"/" packages/runner/src/images.ts
 grep -q "RUNTIME_VERSION = \"$VERSION\"" packages/runner/src/images.ts
 
@@ -55,7 +60,7 @@ echo "== testing the harness contract against the release images"
 
 if [[ "$DRY_RUN" == "--dry-run" ]]; then
   echo "== dry run: not pushing, publishing, or tagging"
-  git checkout -- packages/runner/package.json packages/runner/src/images.ts
+  git checkout -- $STAMPED_PACKAGES packages/runner/src/images.ts
   exit 0
 fi
 
@@ -68,7 +73,7 @@ echo "== publishing @mwater/integration-runner@$VERSION"
 
 # Runner tags are prefixed: plain vX.Y.Z tags are the application's releases
 echo "== committing and tagging runner-v$VERSION"
-git add packages/runner/package.json packages/runner/src/images.ts pnpm-lock.yaml
+git add $STAMPED_PACKAGES packages/runner/src/images.ts pnpm-lock.yaml
 # Nothing to commit when the version was already stamped; the tag still applies
 git diff --cached --quiet || git commit -m "Release integration runner $VERSION"
 git tag "runner-v$VERSION"
