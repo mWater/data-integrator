@@ -73,7 +73,10 @@ for looking around the sandbox during a design session, by hand or from an agent
 `stdout`, `stderrTail` and `exitCode` are the command's own, and its stdin is empty. The
 sandbox, limits, mounts and egress policy are those of any job, and the launcher reads the
 command from stdin as a harness reads its payload, so the command never starts uncapped
-either. The image needs `/bin/sh` and `/bin/bash`, which both runtime images have.
+either. The launcher runs only a command that arrived whole: otherwise the job exits 126
+with a stderr line starting `shell job:`. A shell job takes no `payload`, so it has no
+channel for secrets; `env` is visible to anything on the host that can list containers.
+The image needs `/bin/sh` and `/bin/bash`, which both runtime images have.
 
 Multi-file jobs send `files` (paths relative to the code directory) and an `entry`
 instead of `code`, so packages and relative imports work. Snippets can import the files.

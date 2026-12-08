@@ -288,7 +288,7 @@ test("shell job: exit code and stderr are the command's own, and stdin is empty"
   const result = await runner.run({
     image: IMAGE,
     network: false,
-    // cat would wait for ever on an open stdin, and would print the command if stdin still held it
+    // cat prints whatever stdin holds: nothing, though the command itself arrived that way
     shell: "pwd; cat; echo oops >&2; exit 7"
   })
   assert.equal(result.status, "failed")
@@ -347,6 +347,17 @@ test("shell job: the command never runs when its limits cannot be applied", { sk
   assert.deepEqual(await readdir(workDir), [])
 }, { timeout: 90_000 })
 
-test("shell job: refused together with command", { skip: !AVAILABLE }, async () => {
+test("shell job: runs with /tmp on disk, beside what earlier jobs left there", { skip: !AVAILABLE }, async () => {
+  const tmpDir = await mkdtemp(path.join(tmpdir(), "py-shell-tmp-"))
+  for (let i = 0; i < 2; i++) {
+    const result = await runner.run({ image: IMAGE, network: false, mounts: { tmpDir }, shell: `echo run-${i}` })
+    assert.equal(result.status, "succeeded", result.stderrTail)
+    assert.equal(result.stdout, `run-${i}\n`)
+  }
+}, { timeout: 120_000 })
+
+test("shell job: refused together with command or payload", { skip: !AVAILABLE }, async () => {
   await assert.rejects(runner.run({ image: IMAGE, network: false, shell: "true", command: ["true"] }), /shell or command/)
+  await assert.rejects(runner.run({ image: IMAGE, network: false, shell: "true", payload: {} }), /no payload/)
+  await assert.rejects(runner.run({ image: IMAGE, network: false, shell: 5 as unknown as string }), /must be a string/)
 })

@@ -51,16 +51,23 @@ const CGROUP_ROOT = "/sys/fs/cgroup"
 /** Longest piece of a stderr line given to RunHooks.onStderrLine at once, in characters */
 const STDERR_LINE_MAX = 64 * 1024
 
-/** Where a shell job's command is written inside the container before it runs */
-const SHELL_COMMAND_PATH = "/tmp/.job-command"
+/** Exit code of a shell job whose command did not reach the container whole, so never ran */
+export const SHELL_LAUNCH_FAILED = 126
 
 /**
- * What a shell job's container runs. cat waits for stdin to close, which the runner does only
- * once the job's limits are applied, so the command cannot start before them, as a harness
- * waiting for its payload cannot. The command travels through a file because a single argument
- * holds at most 128 KB. It runs with an empty stdin.
+ * What a shell job's container runs, as `sh -c <this> sh <bytes in the command>`. cat waits for
+ * stdin to close, which the runner does only once the job's limits are applied, so the command
+ * cannot start before them, as a harness waiting for its payload cannot. The byte count stands in
+ * for the parse a harness gives its payload: a command cut short, or none at all, is not run.
+ * The command travels through a file because a single argument holds at most 128 KB, and the
+ * file's name is unpredictable because /tmp may be a host directory other jobs have written to.
+ * The command runs with an empty stdin.
  */
-const SHELL_LAUNCH = `cat > ${SHELL_COMMAND_PATH} && exec /bin/bash ${SHELL_COMMAND_PATH} < /dev/null`
+export const SHELL_LAUNCH = [
+  `f=$(mktemp /tmp/job-command.XXXXXXXX) && cat > "$f" || { echo "shell job: the command could not be written to /tmp" >&2; exit ${SHELL_LAUNCH_FAILED}; }`,
+  `[ "$(wc -c < "$f")" -eq "$1" ] || { echo "shell job: the command did not arrive whole" >&2; exit ${SHELL_LAUNCH_FAILED}; }`,
+  `exec /bin/bash "$f" < /dev/null`
+].join("\n")
 
 /** A job's attached network meter. */
 interface Meter {
@@ -290,8 +297,10 @@ export class Runner {
    * A shell job (JobSpec.shell) runs its command in place of the image's entrypoint.
    */
   async run(spec: JobSpec, hooks?: RunHooks): Promise<JobResult> {
-    if (spec.shell !== undefined && spec.command !== undefined) {
-      throw new Error("A job takes shell or command, not both")
+    if (spec.shell !== undefined) {
+      if (typeof spec.shell !== "string") throw new Error("A job's shell command must be a string")
+      if (spec.command !== undefined) throw new Error("A job takes shell or command, not both")
+      if (spec.payload !== undefined) throw new Error("A shell job takes no payload")
     }
     // What goes to the job's stdin once its limits are in place
     const input = Buffer.from(spec.shell !== undefined ? spec.shell : JSON.stringify(spec.payload ?? null), "utf8")
@@ -351,7 +360,7 @@ export class Runner {
     }
 
     if (spec.shell !== undefined) {
-      args.push("--workdir", spec.mounts?.workDir ? "/work" : "/tmp", "--entrypoint", "/bin/sh", spec.image, "-c", SHELL_LAUNCH)
+      args.push("--workdir", spec.mounts?.workDir ? "/work" : "/tmp", "--entrypoint", "/bin/sh", spec.image, "-c", SHELL_LAUNCH, "sh", String(input.length))
     } else {
       args.push(spec.image, ...(spec.command ?? []))
     }

@@ -65,9 +65,11 @@ export interface JobSpec {
   command?: string[]
   /**
    * Runs this text with bash in place of the image's entrypoint, in /work when it is mounted
-   * and in /tmp otherwise. For exploring files in the sandbox by hand or by an agent: the job
-   * gets no payload, its stdin is empty, and its stdout and exit code are the command's own.
-   * The image must have /bin/sh and /bin/bash, as both runtime images do. Not with `command`.
+   * and in /tmp otherwise. For exploring files in the sandbox by hand or by an agent: its stdin
+   * is empty, and its stdout and exit code are the command's own. Exit code 126 with a stderr
+   * line starting "shell job:" means the command did not reach the container whole and never
+   * ran. The image must have /bin/sh and /bin/bash, as both runtime images do. Not with
+   * `command` or `payload`: a shell job has no channel for secrets.
    */
   shell?: string
   /** Non-secret environment. Secrets travel in the payload, never in env. */

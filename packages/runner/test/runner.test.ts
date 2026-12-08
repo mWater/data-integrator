@@ -1,12 +1,12 @@
 import { test, before, after } from "node:test"
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
+import { execFile, spawn } from "node:child_process"
 import { promisify } from "node:util"
 import { mkdtemp, writeFile, readFile, readdir, access, rm, stat } from "node:fs/promises"
 import { createServer, Server } from "node:http"
 import { networkInterfaces, tmpdir } from "node:os"
 import path from "node:path"
-import { Runner, parseJobOutput, podmanScopeCgroup, scopeLimitsProblem } from "../src/runner.js"
+import { Runner, parseJobOutput, podmanScopeCgroup, scopeLimitsProblem, SHELL_LAUNCH, SHELL_LAUNCH_FAILED } from "../src/runner.js"
 
 const execFileP = promisify(execFile)
 const ALPINE = "docker.io/library/alpine:3.20"
@@ -470,6 +470,36 @@ test("a stderr line with no end reaches the hook in pieces", { skip: !AVAILABLE 
   assert.ok(Math.max(...pieces.map(p => p.length)) < 500_000)
   assert.equal(pieces.join(""), "x".repeat(1_000_000))
 })
+
+/** Runs the shell job launcher directly, telling it to expect `expectedBytes` and giving it `sent` */
+function launch(sent: string, expectedBytes: number): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  return new Promise(resolve => {
+    const child = spawn("podman", [
+      "run", "--rm", "-i", "--network=none", "--read-only", "--tmpfs", "/tmp", "--entrypoint", "/bin/sh",
+      ALPINE, "-c", SHELL_LAUNCH, "sh", String(expectedBytes)
+    ])
+    let stdout = ""
+    let stderr = ""
+    child.stdout.on("data", chunk => (stdout += chunk))
+    child.stderr.on("data", chunk => (stderr += chunk))
+    child.on("close", code => resolve({ code, stdout, stderr }))
+    child.stdin.end(sent)
+  })
+}
+
+test("shell job launcher: a command cut short, or none at all, is not run", { skip: !AVAILABLE }, async () => {
+  const command = "echo RAN; echo MORE"
+  for (const sent of [command.slice(0, 9), ""]) {
+    const result = await launch(sent, command.length)
+    assert.equal(result.code, SHELL_LAUNCH_FAILED)
+    assert.match(result.stderr, /shell job: the command did not arrive whole/)
+    assert.equal(result.stdout, "")
+  }
+  // The whole command passes the check; this image has no bash to run it, which is a different failure
+  const whole = await launch(command, command.length)
+  assert.notEqual(whole.code, SHELL_LAUNCH_FAILED)
+  assert.doesNotMatch(whole.stderr, /shell job:/)
+}, { timeout: 60_000 })
 
 test("a job whose limits cannot be applied never runs and leaves nothing behind", { skip: !AVAILABLE }, async () => {
   const before = await sandboxCount()
