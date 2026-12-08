@@ -28,6 +28,7 @@ pandas==3.0.6
 pycparser==3.0
 pyogrio==0.13.0
 pyparsing==3.3.3
+pypdf==7.3.1
 pyproj==3.8.0
 python-dateutil==2.9.0.post0
 pytz==2026.5
