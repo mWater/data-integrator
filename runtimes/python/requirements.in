@@ -25,5 +25,5 @@ scipy
 openpyxl
 xlrd
 odfpy
-# Uploaded PDFs: text and metadata of documents that carry text. Pure Python, no dependencies
+# Uploaded PDFs: text and metadata of unencrypted documents that carry text. Pure Python, no dependencies
 pypdf

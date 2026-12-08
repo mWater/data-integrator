@@ -277,7 +277,7 @@ first run); use it for incremental ingestion. print/console.log output goes to t
 
 Python image: gdal CLI tools, rasterio, geopandas, pandas, numpy, scipy, xarray, netCDF4,
 h5netcdf, h5py, cfgrib, pyproj, requests, cdsapi, ecmwf-opendata, openpyxl (xlsx), xlrd
-(legacy xls), odfpy (ods), pypdf (text of PDFs that carry text; a scanned PDF has none).
+(legacy xls), odfpy (ods), pypdf (text of unencrypted PDFs that carry text; a scanned PDF has none).
 Node image: csv-parse, fast-xml-parser,
 date-fns. Jobs have public-internet egress only; private networks are blocked.
 

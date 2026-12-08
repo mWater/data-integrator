@@ -17,9 +17,10 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
   Published as integration runner 0.3.1.
 - Integrations can read uploaded PDFs. The Python runtime image now carries
   `pypdf`, so an integration can take the text of an uploaded PDF as it
-  already reads spreadsheets. This covers PDFs that carry text: a scanned PDF
-  holds pictures of its pages and has no text to read. No other library in
-  the image changes version. **The runtime images change.**
+  already reads spreadsheets. This covers unencrypted PDFs that carry text: a
+  scanned PDF holds pictures of its pages and has no text to read, and a
+  password-protected PDF is not opened. No other library in the image changes
+  version. **The runtime images change.**
 - The job runner can run a shell command as a job, with bash in place of an
   image's harness. It is for applications that embed the runner and want to
   look around the sandbox during a design session. The sandbox, limits,
