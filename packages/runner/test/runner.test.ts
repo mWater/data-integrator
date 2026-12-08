@@ -1,12 +1,12 @@
 import { test, before, after } from "node:test"
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
+import { execFile, spawn } from "node:child_process"
 import { promisify } from "node:util"
 import { mkdtemp, writeFile, readFile, readdir, access, rm, stat } from "node:fs/promises"
 import { createServer, Server } from "node:http"
 import { networkInterfaces, tmpdir } from "node:os"
 import path from "node:path"
-import { Runner, parseJobOutput, podmanScopeCgroup, scopeLimitsProblem } from "../src/runner.js"
+import { Runner, parseJobOutput, podmanScopeCgroup, scopeLimitsProblem, SHELL_LAUNCH, SHELL_LAUNCH_FAILED } from "../src/runner.js"
 
 const execFileP = promisify(execFile)
 const ALPINE = "docker.io/library/alpine:3.20"
@@ -95,6 +95,31 @@ test("stdout past the cap reports the size, not broken JSON", { skip: !AVAILABLE
   assert.throws(() => parseJobOutput(result), /exceeded the 64 KB stdout limit.*tables\[\]/s)
 })
 
+test("stdout keeps a character whose bytes arrive in two chunks", { skip: !AVAILABLE }, async () => {
+  const result = await runner.run({
+    image: ALPINE,
+    payload: null,
+    network: false,
+    // Six-byte lines written in large blocks, three of the bytes one character, so block edges fall inside some
+    command: ["sh", "-c", "cat > /dev/null; yes 'ab\u20ac' | head -c 600000"]
+  })
+  assert.equal(result.status, "succeeded", result.stderrTail)
+  assert.equal(result.stdout, "ab\u20ac\n".repeat(100000))
+})
+
+test("stdout cap counts bytes and never ends on half a character", { skip: !AVAILABLE }, async () => {
+  const capped = new Runner({ network: "integrator-jobs-test", stdoutLimitBytes: 1000 })
+  const result = await capped.run({
+    image: ALPINE,
+    payload: null,
+    network: false,
+    command: ["sh", "-c", `cat > /dev/null; awk 'BEGIN { for (i = 0; i < 1000; i++) printf "\\342\\202\\254" }'`]
+  })
+  assert.ok(result.stdoutTruncated)
+  // 1000 bytes hold 333 whole characters; the cut-off 334th is dropped
+  assert.equal(result.stdout, "\u20ac".repeat(333))
+})
+
 test("nonzero exit reports failed with stderr tail", { skip: !AVAILABLE }, async () => {
   const result = await runner.run({
     image: ALPINE,
@@ -115,6 +140,21 @@ test("timeout kills the job", { skip: !AVAILABLE }, async () => {
   })
   assert.equal(result.status, "timeout")
   assert.ok(result.durationMs < 30_000)
+}, { timeout: 60_000 })
+
+test("a timeout shorter than start-up stops the job before it runs", { skip: !AVAILABLE }, async () => {
+  const workDir = await mkdtemp(path.join(tmpdir(), "runner-early-timeout-"))
+  const result = await runner.run({
+    image: ALPINE,
+    payload: null,
+    network: false,
+    mounts: { workDir },
+    command: ["sh", "-c", "cat > /dev/null; sleep 5; touch /work/ran; echo RAN"],
+    limits: { timeoutMs: 1 }
+  })
+  assert.equal(result.status, "timeout")
+  assert.equal(result.stdout, "")
+  assert.deepEqual(await readdir(workDir), [])
 }, { timeout: 60_000 })
 
 test("abort handle kills the job with its reason", { skip: !AVAILABLE }, async () => {
@@ -413,6 +453,53 @@ async function sandboxCount(): Promise<number> {
     return 0
   }
 }
+
+test("a stderr line with no end reaches the hook in pieces", { skip: !AVAILABLE }, async () => {
+  const pieces: string[] = []
+  const result = await runner.run(
+    {
+      image: ALPINE,
+      payload: null,
+      network: false,
+      command: ["sh", "-c", "cat > /dev/null; head -c 1000000 /dev/zero | tr '\\0' x >&2"]
+    },
+    { onStderrLine: line => pieces.push(line) }
+  )
+  assert.equal(result.status, "succeeded", result.stderrTail)
+  assert.ok(pieces.length > 1, `${pieces.length} piece`)
+  assert.ok(Math.max(...pieces.map(p => p.length)) < 500_000)
+  assert.equal(pieces.join(""), "x".repeat(1_000_000))
+})
+
+/** Runs the shell job launcher directly, telling it to expect `expectedBytes` and giving it `sent` */
+function launch(sent: string, expectedBytes: number): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  return new Promise(resolve => {
+    const child = spawn("podman", [
+      "run", "--rm", "-i", "--network=none", "--read-only", "--tmpfs", "/tmp", "--entrypoint", "/bin/sh",
+      ALPINE, "-c", SHELL_LAUNCH, "sh", String(expectedBytes)
+    ])
+    let stdout = ""
+    let stderr = ""
+    child.stdout.on("data", chunk => (stdout += chunk))
+    child.stderr.on("data", chunk => (stderr += chunk))
+    child.on("close", code => resolve({ code, stdout, stderr }))
+    child.stdin.end(sent)
+  })
+}
+
+test("shell job launcher: a command cut short, or none at all, is not run", { skip: !AVAILABLE }, async () => {
+  const command = "echo RAN; echo MORE"
+  for (const sent of [command.slice(0, 9), ""]) {
+    const result = await launch(sent, command.length)
+    assert.equal(result.code, SHELL_LAUNCH_FAILED)
+    assert.match(result.stderr, /shell job: the command did not arrive whole/)
+    assert.equal(result.stdout, "")
+  }
+  // The whole command passes the check; this image has no bash to run it, which is a different failure
+  const whole = await launch(command, command.length)
+  assert.notEqual(whole.code, SHELL_LAUNCH_FAILED)
+  assert.doesNotMatch(whole.stderr, /shell job:/)
+}, { timeout: 60_000 })
 
 test("a job whose limits cannot be applied never runs and leaves nothing behind", { skip: !AVAILABLE }, async () => {
   const before = await sandboxCount()

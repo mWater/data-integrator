@@ -1,5 +1,7 @@
 # Curated libraries of the python runtime image. Edit this list, then
-# regenerate the pins with `pnpm lock` in runtimes/python.
+# regenerate the pins with `pnpm lock` in runtimes/python. That moves every
+# library to its latest version. To add a library that has no dependencies and
+# leave the others where they are, add its pin to requirements.txt by hand.
 numpy
 pandas
 xarray
@@ -23,3 +25,5 @@ scipy
 openpyxl
 xlrd
 odfpy
+# Uploaded PDFs: text and metadata of unencrypted documents that carry text. Pure Python, no dependencies
+pypdf

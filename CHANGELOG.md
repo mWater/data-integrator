@@ -15,6 +15,29 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
   a mail server, stay open, and nothing outside jobs is affected. A
   deployment gets the rule by updating; the runtime images are unchanged.
   Published as integration runner 0.3.1.
+- Integrations can read uploaded PDFs. The Python runtime image now carries
+  `pypdf`, so an integration can take the text of an uploaded PDF as it
+  already reads spreadsheets. This covers unencrypted PDFs that carry text: a
+  scanned PDF holds pictures of its pages and has no text to read, and a
+  password-protected PDF is not opened. No other library in the image changes
+  version. **The runtime images change.**
+- The job runner can run a shell command as a job, with bash in place of an
+  image's harness. It is for applications that embed the runner and want to
+  look around the sandbox during a design session. The sandbox, limits,
+  mounts and network rules are those of any job, and the command cannot
+  start before its limits are in place. Data Integrator does not use it:
+  integrations, test runs and snippets go through the harness as before.
+- Job output keeps accented and non-Latin characters intact. A character
+  whose bytes arrived in two pieces was replaced by a placeholder, which
+  could happen anywhere in a long run log or a large printed result. The
+  limit on a job's printed result now counts bytes, as its name says.
+- A job that writes a very long log line with no line break can no longer use
+  up the server's memory. Such a line now reaches the run log in pieces of
+  about 64 KB.
+- A run whose time limit runs out while its sandbox is still starting no
+  longer runs. The limit found no sandbox to remove yet, and the job then ran
+  anyway and was reported as timed out. The runner now waits for the sandbox
+  and removes it, for a time limit and for an abort alike.
 
 ## 1.1.0 (2026-11-25)
 

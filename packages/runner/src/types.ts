@@ -52,14 +52,26 @@ export interface ReadOnlyMount {
 export interface JobSpec {
   /** Container image to run */
   image: string
-  /** JSON payload written to the job's stdin */
-  payload: unknown
+  /** JSON payload written to the job's stdin. Not used by a shell job. */
+  payload?: unknown
   /** Host directories mounted into the container */
   mounts?: JobMounts
   /** Resource limits; runner defaults apply when absent */
   limits?: JobLimits
-  /** Override the image entrypoint (tests, snippet mode) */
+  /**
+   * Arguments given to the image in place of its default command. An image with an entrypoint
+   * (the runtime images) receives them as that entrypoint's arguments.
+   */
   command?: string[]
+  /**
+   * Runs this text with bash in place of the image's entrypoint, in /work when it is mounted
+   * and in /tmp otherwise. For exploring files in the sandbox by hand or by an agent: its stdin
+   * is empty, and its stdout and exit code are the command's own. Exit code 126 with a stderr
+   * line starting "shell job:" means the command did not reach the container whole and never
+   * ran. The image must have /bin/sh and /bin/bash, as both runtime images do. Not with
+   * `command` or `payload`: a shell job has no channel for secrets.
+   */
+  shell?: string
   /** Non-secret environment. Secrets travel in the payload, never in env. */
   env?: Record<string, string>
   /** false = --network=none */
@@ -121,9 +133,9 @@ export interface RunnerOptions {
    * is unreachable there, leaving aardvark-dns with no upstream).
    */
   dns?: string[]
-  /** Cap on captured stdout bytes */
+  /** Cap on captured stdout, in bytes of UTF-8 */
   stdoutLimitBytes?: number
-  /** Cap on retained stderr bytes */
+  /** Cap on the retained tail of stderr, in characters */
   stderrLimitBytes?: number
   /**
    * How CPU, memory and process limits are enforced. Under gVisor the
@@ -151,7 +163,7 @@ export interface JobHandle {
 
 /** Callbacks invoked during a run. */
 export interface RunHooks {
-  /** Called for each complete line of stderr as it streams */
+  /** Called for each line of stderr as it streams. A line longer than 64 KB arrives in pieces. */
   onStderrLine?: (line: string) => void
   /** Called once the container has been spawned, with its abort handle */
   onStart?: (handle: JobHandle) => void

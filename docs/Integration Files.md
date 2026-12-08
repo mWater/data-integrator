@@ -214,8 +214,10 @@ persist), to do file work in Python, to read zipped shapefiles in place via
 ## Runtime image
 
 The Python image carries pinned `openpyxl` (xlsx), `xlrd` (legacy xls), and
-`odfpy` (LibreOffice ods) alongside pandas. GDAL covers shapefile, GeoPackage,
-KML, CSV, and zip access via `/vsizip/`.
+`odfpy` (LibreOffice ods) alongside pandas, and `pypdf` for the text of unencrypted
+PDFs that carry text (a scanned PDF holds pictures of its pages and has none to read;
+a password-protected one is not opened). GDAL
+covers shapefile, GeoPackage, KML, CSV, and zip access via `/vsizip/`.
 
 ## Security notes
 

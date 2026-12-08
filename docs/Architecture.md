@@ -124,7 +124,10 @@ The return value becomes stdout. The sandbox is the container, not the language.
 The runner's payload also supports `mode: "snippet"` (run a code string and return raw
 stdout), `code` (entrypoint source in place of `definition.code`), and multi-file jobs
 (`files` plus `entry`). The application uses snippet mode for design-session
-exploration and single-file code for integrations. The contract types (`JobPayload`,
+exploration and single-file code for integrations. The runner can also run a job as a
+shell command (`JobSpec.shell`: bash in place of the harness, in the same sandbox with the
+same limits and mounts), for applications that embed it; this application does not use
+it, and integrations always run through the harness. The contract types (`JobPayload`,
 `RunResult`, `RasterArtifact`, `TableArtifact`, `CatalogSnapshot`) ship in the runner
 package; `packages/definitions` re-exports them.
 
