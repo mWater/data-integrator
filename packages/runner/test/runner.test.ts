@@ -95,6 +95,31 @@ test("stdout past the cap reports the size, not broken JSON", { skip: !AVAILABLE
   assert.throws(() => parseJobOutput(result), /exceeded the 64 KB stdout limit.*tables\[\]/s)
 })
 
+test("stdout keeps a character whose bytes arrive in two chunks", { skip: !AVAILABLE }, async () => {
+  const result = await runner.run({
+    image: ALPINE,
+    payload: null,
+    network: false,
+    // Six-byte lines written in large blocks, three of the bytes one character, so block edges fall inside some
+    command: ["sh", "-c", "cat > /dev/null; yes 'ab\u20ac' | head -c 600000"]
+  })
+  assert.equal(result.status, "succeeded", result.stderrTail)
+  assert.equal(result.stdout, "ab\u20ac\n".repeat(100000))
+})
+
+test("stdout cap counts bytes and never ends on half a character", { skip: !AVAILABLE }, async () => {
+  const capped = new Runner({ network: "integrator-jobs-test", stdoutLimitBytes: 1000 })
+  const result = await capped.run({
+    image: ALPINE,
+    payload: null,
+    network: false,
+    command: ["sh", "-c", `cat > /dev/null; awk 'BEGIN { for (i = 0; i < 1000; i++) printf "\\342\\202\\254" }'`]
+  })
+  assert.ok(result.stdoutTruncated)
+  // 1000 bytes hold 333 whole characters; the cut-off 334th is dropped
+  assert.equal(result.stdout, "\u20ac".repeat(333))
+})
+
 test("nonzero exit reports failed with stderr tail", { skip: !AVAILABLE }, async () => {
   const result = await runner.run({
     image: ALPINE,
@@ -115,6 +140,21 @@ test("timeout kills the job", { skip: !AVAILABLE }, async () => {
   })
   assert.equal(result.status, "timeout")
   assert.ok(result.durationMs < 30_000)
+}, { timeout: 60_000 })
+
+test("a timeout shorter than start-up stops the job before it runs", { skip: !AVAILABLE }, async () => {
+  const workDir = await mkdtemp(path.join(tmpdir(), "runner-early-timeout-"))
+  const result = await runner.run({
+    image: ALPINE,
+    payload: null,
+    network: false,
+    mounts: { workDir },
+    command: ["sh", "-c", "cat > /dev/null; sleep 5; touch /work/ran; echo RAN"],
+    limits: { timeoutMs: 1 }
+  })
+  assert.equal(result.status, "timeout")
+  assert.equal(result.stdout, "")
+  assert.deepEqual(await readdir(workDir), [])
 }, { timeout: 60_000 })
 
 test("abort handle kills the job with its reason", { skip: !AVAILABLE }, async () => {
@@ -413,6 +453,23 @@ async function sandboxCount(): Promise<number> {
     return 0
   }
 }
+
+test("a stderr line with no end reaches the hook in pieces", { skip: !AVAILABLE }, async () => {
+  const pieces: string[] = []
+  const result = await runner.run(
+    {
+      image: ALPINE,
+      payload: null,
+      network: false,
+      command: ["sh", "-c", "cat > /dev/null; head -c 1000000 /dev/zero | tr '\\0' x >&2"]
+    },
+    { onStderrLine: line => pieces.push(line) }
+  )
+  assert.equal(result.status, "succeeded", result.stderrTail)
+  assert.ok(pieces.length > 1, `${pieces.length} piece`)
+  assert.ok(Math.max(...pieces.map(p => p.length)) < 500_000)
+  assert.equal(pieces.join(""), "x".repeat(1_000_000))
+})
 
 test("a job whose limits cannot be applied never runs and leaves nothing behind", { skip: !AVAILABLE }, async () => {
   const before = await sandboxCount()

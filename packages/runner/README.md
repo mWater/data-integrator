@@ -63,7 +63,9 @@ container is gone.
 
 Limits and metering are in place before the payload reaches the job's stdin. The runtime
 harness reads stdin before running any job code; a custom `command` must do the same
-(`cat > /dev/null; ...`) or it may start before it is capped and metered.
+(`cat > /dev/null; ...`) or it may start before it is capped and metered. A job stopped
+before that point, by its timeout or its abort handle, gets no payload and its container
+is removed before stdin closes.
 
 A shell job (`shell: "<bash text>"` in place of `payload`) runs the text with bash in
 place of the image's harness, in `/work` when it is mounted and in `/tmp` otherwise. It is

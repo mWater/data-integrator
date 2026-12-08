@@ -1,5 +1,6 @@
 import { spawn, execFile } from "node:child_process"
 import { promisify } from "node:util"
+import { StringDecoder } from "node:string_decoder"
 import { randomUUID } from "node:crypto"
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -46,6 +47,9 @@ const SCOPE_VERIFY_MS = 3_000
 
 /** Where cgroup v2 is mounted */
 const CGROUP_ROOT = "/sys/fs/cgroup"
+
+/** Longest piece of a stderr line given to RunHooks.onStderrLine at once, in characters */
+const STDERR_LINE_MAX = 64 * 1024
 
 /** Where a shell job's command is written inside the container before it runs */
 const SHELL_COMMAND_PATH = "/tmp/.job-command"
@@ -289,6 +293,8 @@ export class Runner {
     if (spec.shell !== undefined && spec.command !== undefined) {
       throw new Error("A job takes shell or command, not both")
     }
+    // What goes to the job's stdin once its limits are in place
+    const input = Buffer.from(spec.shell !== undefined ? spec.shell : JSON.stringify(spec.payload ?? null), "utf8")
     const limits: Required<Omit<JobLimits, "workDiskMb" | "tmpDiskMb" | "egressMb">> & Pick<JobLimits, "workDiskMb" | "tmpDiskMb" | "egressMb"> = {
       ...LIMIT_DEFAULTS,
       ...Object.fromEntries(Object.entries(spec.limits ?? {}).filter(([, v]) => v !== undefined))
@@ -368,38 +374,43 @@ export class Runner {
       })
     })
 
+    // Decoders carry a character split between two chunks over to the next one
+    const stdoutDecoder = new StringDecoder("utf8")
     let stdout = ""
+    let stdoutBytes = 0
     let stdoutTruncated = false
     child.stdout.on("data", (chunk: Buffer) => {
-      if (stdout.length < this.opts.stdoutLimitBytes) {
-        stdout += chunk.toString("utf8")
-        if (stdout.length > this.opts.stdoutLimitBytes) {
-          stdout = stdout.slice(0, this.opts.stdoutLimitBytes)
-          stdoutTruncated = true
-        }
-      } else {
-        stdoutTruncated = true
-      }
+      const room = this.opts.stdoutLimitBytes - stdoutBytes
+      if (chunk.length > room) stdoutTruncated = true
+      if (room <= 0) return
+      const kept = chunk.length > room ? chunk.subarray(0, room) : chunk
+      stdoutBytes += kept.length
+      stdout += stdoutDecoder.write(kept)
     })
 
+    const stderrDecoder = new StringDecoder("utf8")
     let stderrTail = ""
     let lineBuffer = ""
     child.stderr.on("data", (chunk: Buffer) => {
-      const text = chunk.toString("utf8")
+      const text = stderrDecoder.write(chunk)
       stderrTail = (stderrTail + text).slice(-this.opts.stderrLimitBytes)
       if (hooks?.onStderrLine) {
         lineBuffer += text
         const lines = lineBuffer.split("\n")
         lineBuffer = lines.pop() ?? ""
         for (const line of lines) hooks.onStderrLine(line)
+        // A job can write without ever ending a line: hand over what has come so far
+        if (lineBuffer.length > STDERR_LINE_MAX) {
+          hooks.onStderrLine(lineBuffer)
+          lineBuffer = ""
+        }
       }
     })
 
     let timedOut = false
     const timer = setTimeout(() => {
       timedOut = true
-      // --rm cleans up; rm -f both stops and removes if podman outlives the child
-      execFile(this.opts.podmanPath, ["rm", "-f", name], () => {})
+      void this.removeContainer(name, () => exited)
     }, limits.timeoutMs)
 
     let abortedReason: string | null = null
@@ -407,7 +418,7 @@ export class Runner {
       abort: (reason: string) => {
         if (abortedReason !== null || timedOut) return
         abortedReason = reason
-        execFile(this.opts.podmanPath, ["rm", "-f", name], () => {})
+        void this.removeContainer(name, () => exited)
       }
     }
     hooks?.onStart?.(handle)
@@ -427,10 +438,7 @@ export class Runner {
         // The cap only counts if the sandbox lives under the capped cgroup
         if (cgroup !== null) await verifyPlacement(conmonPidFile, cgroup, () => exited)
       } catch (err) {
-        if (!exited) {
-          handle.abort(`resource limits could not be applied: ${(err as Error).message}`)
-          await this.removeBeforeStart(name, () => exited)
-        }
+        if (!exited) handle.abort(`resource limits could not be applied: ${(err as Error).message}`)
       }
       if (cgroup !== null) {
         const peakFile = path.join(CGROUP_ROOT, cgroup, "memory.peak")
@@ -452,13 +460,13 @@ export class Runner {
       try {
         meter = await this.attachMeter(name, limits.egressMb, () => exited)
       } catch (err) {
-        if (!exited) {
-          handle.abort(`network meter could not be attached: ${(err as Error).message}`)
-          await this.removeBeforeStart(name, () => exited)
-        }
+        if (!exited) handle.abort(`network meter could not be attached: ${(err as Error).message}`)
       }
     }
-    if (abortedReason === null) child.stdin.write(spec.shell !== undefined ? spec.shell : JSON.stringify(spec.payload ?? null))
+    // A job stopped during the steps above gets no input, and its container is gone before
+    // stdin closes, so a command that only waits for the close cannot start either
+    if (abortedReason === null && !timedOut) child.stdin.write(input)
+    else if (!exited) await this.removeContainer(name, () => exited)
     child.stdin.end()
 
     // Traffic guard: packets past the quota are already dropped; poll the
@@ -516,6 +524,8 @@ export class Runner {
     if (diskTimer !== null) clearInterval(diskTimer)
     if (egressTimer !== null) clearInterval(egressTimer)
     if (peakTimer !== null) clearInterval(peakTimer)
+    // A character the job left unfinished at the end of its output; none after a truncation
+    if (!stdoutTruncated) stdout += stdoutDecoder.end()
     if (lineBuffer && hooks?.onStderrLine) hooks.onStderrLine(lineBuffer)
     await rm(stateDir, { recursive: true, force: true })
 
@@ -568,14 +578,15 @@ export class Runner {
   }
 
   /**
-   * Removes a job container that must not run, once podman has created it. The job cannot
-   * have started: its payload is never written. Killing the podman client instead would
-   * leave conmon and the sandbox running with no record of them.
+   * Stops and removes a job's container, waiting for podman to create it when the job is
+   * still coming up: removing a container that does not exist yet succeeds and removes
+   * nothing. Killing the podman client instead would leave conmon and the sandbox running
+   * with no record of them.
    */
-  private async removeBeforeStart(name: string, exited: () => boolean): Promise<void> {
+  private async removeContainer(name: string, exited: () => boolean): Promise<void> {
     const deadline = Date.now() + SCOPE_WAIT_MS
     while (!exited() && Date.now() < deadline) {
-      if (await this.podmanOk(["rm", "-f", name])) return
+      if ((await this.podmanOk(["container", "exists", name])) && (await this.podmanOk(["rm", "-f", name]))) return
       await new Promise(resolve => setTimeout(resolve, 100))
     }
   }

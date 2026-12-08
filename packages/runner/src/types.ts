@@ -131,9 +131,9 @@ export interface RunnerOptions {
    * is unreachable there, leaving aardvark-dns with no upstream).
    */
   dns?: string[]
-  /** Cap on captured stdout bytes */
+  /** Cap on captured stdout, in bytes of UTF-8 */
   stdoutLimitBytes?: number
-  /** Cap on retained stderr bytes */
+  /** Cap on the retained tail of stderr, in characters */
   stderrLimitBytes?: number
   /**
    * How CPU, memory and process limits are enforced. Under gVisor the
@@ -161,7 +161,7 @@ export interface JobHandle {
 
 /** Callbacks invoked during a run. */
 export interface RunHooks {
-  /** Called for each complete line of stderr as it streams */
+  /** Called for each line of stderr as it streams. A line longer than 64 KB arrives in pieces. */
   onStderrLine?: (line: string) => void
   /** Called once the container has been spawned, with its abort handle */
   onStart?: (handle: JobHandle) => void
