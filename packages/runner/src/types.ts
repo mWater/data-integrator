@@ -52,14 +52,24 @@ export interface ReadOnlyMount {
 export interface JobSpec {
   /** Container image to run */
   image: string
-  /** JSON payload written to the job's stdin */
-  payload: unknown
+  /** JSON payload written to the job's stdin. Not used by a shell job. */
+  payload?: unknown
   /** Host directories mounted into the container */
   mounts?: JobMounts
   /** Resource limits; runner defaults apply when absent */
   limits?: JobLimits
-  /** Override the image entrypoint (tests, snippet mode) */
+  /**
+   * Arguments given to the image in place of its default command. An image with an entrypoint
+   * (the runtime images) receives them as that entrypoint's arguments.
+   */
   command?: string[]
+  /**
+   * Runs this text with bash in place of the image's entrypoint, in /work when it is mounted
+   * and in /tmp otherwise. For exploring files in the sandbox by hand or by an agent: the job
+   * gets no payload, its stdin is empty, and its stdout and exit code are the command's own.
+   * The image must have /bin/sh and /bin/bash, as both runtime images do. Not with `command`.
+   */
+  shell?: string
   /** Non-secret environment. Secrets travel in the payload, never in env. */
   env?: Record<string, string>
   /** false = --network=none */

@@ -47,6 +47,17 @@ const SCOPE_VERIFY_MS = 3_000
 /** Where cgroup v2 is mounted */
 const CGROUP_ROOT = "/sys/fs/cgroup"
 
+/** Where a shell job's command is written inside the container before it runs */
+const SHELL_COMMAND_PATH = "/tmp/.job-command"
+
+/**
+ * What a shell job's container runs. cat waits for stdin to close, which the runner does only
+ * once the job's limits are applied, so the command cannot start before them, as a harness
+ * waiting for its payload cannot. The command travels through a file because a single argument
+ * holds at most 128 KB. It runs with an empty stdin.
+ */
+const SHELL_LAUNCH = `cat > ${SHELL_COMMAND_PATH} && exec /bin/bash ${SHELL_COMMAND_PATH} < /dev/null`
+
 /** A job's attached network meter. */
 interface Meter {
   /** Suffix of the meter's nft objects */
@@ -272,8 +283,12 @@ export class Runner {
   /**
    * Runs a single job to completion. The payload goes to stdin; stdout is the
    * result channel; stderr streams to hooks and is kept as a capped tail.
+   * A shell job (JobSpec.shell) runs its command in place of the image's entrypoint.
    */
   async run(spec: JobSpec, hooks?: RunHooks): Promise<JobResult> {
+    if (spec.shell !== undefined && spec.command !== undefined) {
+      throw new Error("A job takes shell or command, not both")
+    }
     const limits: Required<Omit<JobLimits, "workDiskMb" | "tmpDiskMb" | "egressMb">> & Pick<JobLimits, "workDiskMb" | "tmpDiskMb" | "egressMb"> = {
       ...LIMIT_DEFAULTS,
       ...Object.fromEntries(Object.entries(spec.limits ?? {}).filter(([, v]) => v !== undefined))
@@ -329,7 +344,11 @@ export class Runner {
       args.push("--label", `${key}=${value}`)
     }
 
-    args.push(spec.image, ...(spec.command ?? []))
+    if (spec.shell !== undefined) {
+      args.push("--workdir", spec.mounts?.workDir ? "/work" : "/tmp", "--entrypoint", "/bin/sh", spec.image, "-c", SHELL_LAUNCH)
+    } else {
+      args.push(spec.image, ...(spec.command ?? []))
+    }
 
     const started = Date.now()
     const child = spawn(this.opts.podmanPath, args, { stdio: ["pipe", "pipe", "pipe"] })
@@ -393,8 +412,8 @@ export class Runner {
     }
     hooks?.onStart?.(handle)
 
-    // The harness blocks on stdin, so job code cannot run before the payload
-    // is written: cap the scope first, and never write it if that fails
+    // The harness blocks on stdin, as a shell job's launcher does, so job code cannot run
+    // before the payload is written: cap the scope first, and never write it if that fails
     let cgroup: string | null = null
     let memoryPeakBytes: number | undefined
     let peakTimer: ReturnType<typeof setInterval> | null = null
@@ -439,7 +458,7 @@ export class Runner {
         }
       }
     }
-    if (abortedReason === null) child.stdin.write(JSON.stringify(spec.payload ?? null))
+    if (abortedReason === null) child.stdin.write(spec.shell !== undefined ? spec.shell : JSON.stringify(spec.payload ?? null))
     child.stdin.end()
 
     // Traffic guard: packets past the quota are already dropped; poll the

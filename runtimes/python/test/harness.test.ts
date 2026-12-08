@@ -2,7 +2,7 @@ import { test, before, after } from "node:test"
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import { mkdtemp, readdir, access } from "node:fs/promises"
+import { mkdtemp, readdir, readFile, writeFile, access } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { Runner, parseJobOutput } from "@mwater/integration-runner"
@@ -225,3 +225,128 @@ test("forecast and array libraries import (cdsapi, scipy, ecmwf-opendata)", { sk
   assert.equal(result.status, "succeeded", result.stderrTail)
   assert.match(result.stdout, /forecast libs ok/)
 }, { timeout: 120_000 })
+
+test("PDF reader: pypdf reads the text of a PDF", { skip: !AVAILABLE }, async () => {
+  // Builds a one-page PDF by hand, so the test needs no fixture and no PDF writer
+  const code = `
+from pypdf import PdfReader
+
+content = b"BT /F1 24 Tf 72 720 Td (Hello PDF) Tj ET"
+objects = [
+    b"<< /Type /Catalog /Pages 2 0 R >>",
+    b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    b"<< /Length %d >>\\nstream\\n" % len(content) + content + b"\\nendstream",
+    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+]
+pdf = b"%PDF-1.4\\n"
+offsets = []
+for number, body in enumerate(objects, start=1):
+    offsets.append(len(pdf))
+    pdf += b"%d 0 obj\\n" % number + body + b"\\nendobj\\n"
+xref = len(pdf)
+pdf += b"xref\\n0 %d\\n0000000000 65535 f \\n" % (len(objects) + 1)
+for offset in offsets:
+    pdf += b"%010d 00000 n \\n" % offset
+pdf += b"trailer\\n<< /Size %d /Root 1 0 R >>\\nstartxref\\n%d\\n%%%%EOF\\n" % (len(objects) + 1, xref)
+with open("/tmp/hello.pdf", "wb") as f:
+    f.write(pdf)
+
+reader = PdfReader("/tmp/hello.pdf")
+print("pages", len(reader.pages), "text", reader.pages[0].extract_text())
+`
+  const result = await runner.run({ image: IMAGE, network: false, payload: { mode: "snippet", code } })
+  assert.equal(result.status, "succeeded", result.stderrTail)
+  assert.match(result.stdout, /pages 1 text Hello PDF/)
+}, { timeout: 120_000 })
+
+test("shell job: bash runs in /work with the image's tools", { skip: !AVAILABLE }, async () => {
+  const workDir = await mkdtemp(path.join(tmpdir(), "py-shell-"))
+  const result = await runner.run({
+    image: IMAGE,
+    network: false,
+    mounts: { workDir },
+    shell: [
+      "set -euo pipefail",
+      "pwd",
+      "[[ -d /work ]] && echo bash-ok",
+      "cat > double.py <<'EOF'",
+      "import sys",
+      "print(int(sys.argv[1]) * 2)",
+      "EOF",
+      "python3 double.py 21",
+      "gdalinfo --version > /dev/null && echo gdal-ok"
+    ].join("\n")
+  })
+  assert.equal(result.status, "succeeded", result.stderrTail)
+  assert.equal(result.stdout, "/work\nbash-ok\n42\ngdal-ok\n")
+  // The script it wrote stays in the workspace for the next job
+  assert.match(await readFile(path.join(workDir, "double.py"), "utf8"), /sys\.argv/)
+}, { timeout: 120_000 })
+
+test("shell job: exit code and stderr are the command's own, and stdin is empty", { skip: !AVAILABLE }, async () => {
+  const result = await runner.run({
+    image: IMAGE,
+    network: false,
+    // cat would wait for ever on an open stdin, and would print the command if stdin still held it
+    shell: "pwd; cat; echo oops >&2; exit 7"
+  })
+  assert.equal(result.status, "failed")
+  assert.equal(result.exitCode, 7)
+  // Without /work the command runs in /tmp
+  assert.equal(result.stdout, "/tmp\n")
+  assert.match(result.stderrTail, /oops/)
+}, { timeout: 120_000 })
+
+test("shell job: a command longer than one argument can hold", { skip: !AVAILABLE }, async () => {
+  const result = await runner.run({
+    image: IMAGE,
+    network: false,
+    shell: `cat > /tmp/big.txt <<'EOF'\n${"x".repeat(300_000)}\nEOF\nwc -c < /tmp/big.txt`
+  })
+  assert.equal(result.status, "succeeded", result.stderrTail)
+  assert.equal(result.stdout.trim(), "300001")
+}, { timeout: 120_000 })
+
+test("shell job: the memory limit is enforced", { skip: !AVAILABLE }, async () => {
+  // gVisor's tmpfs lives in sandbox memory, so filling /tmp past memoryMb must kill the job
+  const result = await runner.run({
+    image: IMAGE,
+    network: false,
+    limits: { memoryMb: 128, tmpfsMb: 2048, timeoutMs: 60_000 },
+    shell: "dd if=/dev/zero of=/tmp/fill bs=1M count=1024 2>/dev/null; echo SURVIVED"
+  })
+  assert.equal(result.status, "failed")
+  assert.equal(result.abortedReason, undefined)
+  assert.doesNotMatch(result.stdout, /SURVIVED/)
+  assert.match(result.cgroup ?? "", /\/podman-\d+\.scope$/)
+}, { timeout: 90_000 })
+
+test("shell job: the command never runs when its limits cannot be applied", { skip: !AVAILABLE }, async () => {
+  const workDir = await mkdtemp(path.join(tmpdir(), "py-shell-uncapped-"))
+  // A systemctl that always fails stands in for a host where the cap cannot be set
+  const fakeBin = await mkdtemp(path.join(tmpdir(), "fake-bin-"))
+  await writeFile(path.join(fakeBin, "systemctl"), "#!/bin/sh\nexit 1\n", { mode: 0o755 })
+  const savedPath = process.env.PATH
+  process.env.PATH = `${fakeBin}:${savedPath}`
+  let result
+  try {
+    result = await runner.run({
+      image: IMAGE,
+      network: false,
+      mounts: { workDir },
+      limits: { timeoutMs: 60_000 },
+      shell: "touch /work/ran; echo RAN"
+    })
+  } finally {
+    process.env.PATH = savedPath
+  }
+  assert.equal(result.status, "failed")
+  assert.match(result.abortedReason ?? "", /could not be applied/)
+  assert.doesNotMatch(result.stdout, /RAN/)
+  assert.deepEqual(await readdir(workDir), [])
+}, { timeout: 90_000 })
+
+test("shell job: refused together with command", { skip: !AVAILABLE }, async () => {
+  await assert.rejects(runner.run({ image: IMAGE, network: false, shell: "true", command: ["true"] }), /shell or command/)
+})

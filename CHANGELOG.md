@@ -15,6 +15,17 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
   a mail server, stay open, and nothing outside jobs is affected. A
   deployment gets the rule by updating; the runtime images are unchanged.
   Published as integration runner 0.3.1.
+- Integrations can read uploaded PDFs. The Python runtime image now carries
+  `pypdf`, so an integration can take the text of an uploaded PDF as it
+  already reads spreadsheets. This covers PDFs that carry text: a scanned PDF
+  holds pictures of its pages and has no text to read. No other library in
+  the image changes version. **The runtime images change.**
+- The job runner can run a shell command as a job, with bash in place of an
+  image's harness. It is for applications that embed the runner and want to
+  look around the sandbox during a design session. The sandbox, limits,
+  mounts and network rules are those of any job, and the command cannot
+  start before its limits are in place. Data Integrator does not use it:
+  integrations, test runs and snippets go through the harness as before.
 
 ## 1.1.0 (2026-11-25)
 

@@ -65,6 +65,14 @@ Limits and metering are in place before the payload reaches the job's stdin. The
 harness reads stdin before running any job code; a custom `command` must do the same
 (`cat > /dev/null; ...`) or it may start before it is capped and metered.
 
+A shell job (`shell: "<bash text>"` in place of `payload`) runs the text with bash in
+place of the image's harness, in `/work` when it is mounted and in `/tmp` otherwise. It is
+for looking around the sandbox during a design session, by hand or from an agent:
+`stdout`, `stderrTail` and `exitCode` are the command's own, and its stdin is empty. The
+sandbox, limits, mounts and egress policy are those of any job, and the launcher reads the
+command from stdin as a harness reads its payload, so the command never starts uncapped
+either. The image needs `/bin/sh` and `/bin/bash`, which both runtime images have.
+
 Multi-file jobs send `files` (paths relative to the code directory) and an `entry`
 instead of `code`, so packages and relative imports work. Snippets can import the files.
 

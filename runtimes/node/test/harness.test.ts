@@ -191,3 +191,17 @@ test("multi-file job: paths escaping the code directory are rejected", { skip: !
     assert.match(result.stderrTail, /invalid file path/, bad)
   }
 }, { timeout: 120_000 })
+
+test("shell job: bash runs in /work with node available", { skip: !AVAILABLE }, async () => {
+  const workDir = await mkdtemp(path.join(tmpdir(), "node-shell-"))
+  const result = await runner.run({
+    image: IMAGE,
+    network: false,
+    mounts: { workDir },
+    shell: "set -euo pipefail\npwd\n[[ -d /work ]] && echo bash-ok\necho 'console.log(6 * 7)' > answer.mjs\nnode answer.mjs\nexit 3"
+  })
+  assert.equal(result.status, "failed")
+  assert.equal(result.exitCode, 3)
+  assert.equal(result.stdout, "/work\nbash-ok\n42\n")
+  assert.match(await readFile(path.join(workDir, "answer.mjs"), "utf8"), /console\.log/)
+}, { timeout: 120_000 })
