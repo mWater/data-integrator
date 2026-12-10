@@ -17,7 +17,10 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
   stack trace, and the alert message would have cut the error off before
   the part that matters. Both now give one line: how the job ended and the
   exception it raised, for example `exit code 1: RuntimeError: the source
-  answered 503`. The run itself keeps the whole error. No database change.
+  answered 503`. An integration's run history shows the same line in place
+  of the first 120 characters of the error, with the whole error on hover;
+  the API's run list carries it as `errorSummary`. The run itself keeps the
+  whole error. No database change.
 - The server can tell operators when an integration needs attention. With
   the new `ALERT_WEBHOOK_URL` environment variable set to an incoming
   webhook, it posts a message when an integration starts failing, when one

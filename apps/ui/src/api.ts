@@ -228,8 +228,10 @@ export interface RunSummary {
   finishedAt: string | null
   /** Row/snapshot stats recorded on success */
   stats: { rows?: Record<string, number>; snapshots?: number; durationMs?: number } | null
-  /** Error message on failure */
+  /** Error message on failure, whole */
   error: string | null
+  /** The error in one line (how the run ended and the exception it raised); null when it did not fail */
+  errorSummary: string | null
   /** Flags the run raised (validation findings and the job's own warnings); null when none */
   flags: RunFlag[] | null
 }

@@ -4,6 +4,10 @@
 import pg from "pg"
 import { LocalizedString, IntegrationDefinition } from "@data-integrator/definitions"
 import { RunFlag } from "./validation.js"
+import { summarizeRunError } from "./runError.js"
+
+/** Longest error summary a run in the history carries. */
+const RUN_ERROR_SUMMARY_LENGTH = 300
 
 /** Summary row for the integrations list. */
 export interface IntegrationSummary {
@@ -43,8 +47,10 @@ export interface RunSummary {
   finishedAt: string | null
   /** Row/snapshot stats recorded on success */
   stats: unknown
-  /** Error message on failure */
+  /** Error message on failure, whole */
   error: string | null
+  /** The error in one line (how the run ended and the exception it raised), for a list; null when it did not fail */
+  errorSummary: string | null
   /** Flags the run raised (validation findings and the job's own warnings); null when none */
   flags: RunFlag[] | null
 }
@@ -160,6 +166,7 @@ export async function getIntegration(pool: pg.Pool, id: string): Promise<Integra
       finishedAt: row.finished_at ? row.finished_at.toISOString() : null,
       stats: row.stats,
       error: row.error,
+      errorSummary: row.error ? summarizeRunError(row.error, RUN_ERROR_SUMMARY_LENGTH) : null,
       flags: row.flags ?? null
     })),
     destinations

@@ -209,7 +209,8 @@ items.
 - `GET /api/integrations` - installed integrations with last-run status.
 - `GET /api/integrations/:id` - detail: current definition and version,
   enabled and status, the 50 most recent runs (status, times, stats, error,
-  and `flags`: data-quality findings, null when none), and per-destination
+  `errorSummary`: the error in one line, how the run ended and the exception
+  it raised, and `flags`: data-quality findings, null when none), and per-destination
   stored-data counts. A flag is `{rule, message}` with `destinationId` and
   `field` for a validation rule (`rule` is `range` or `enum`); `rule: "job"`
   is a warning the job itself returned, such as readings it left out as

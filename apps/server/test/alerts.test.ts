@@ -13,6 +13,7 @@ import pg from "pg"
 import { IntegrationDefinition } from "@data-integrator/definitions"
 import { migrate } from "../src/migrations.js"
 import { installIntegration } from "../src/install.js"
+import { getIntegration } from "../src/integrations.js"
 import { alertBody, listIntegrationHealth, postAlert, sendTestAlert, sweepAlerts } from "../src/alerts.js"
 import { startTestDb, TestDb } from "./helpers/pg.js"
 
@@ -135,6 +136,9 @@ test("a crashed job is reported by its exception, not by the top of its stack tr
     hook.sent[0],
     'mWater Data Integrator:\n- "Wells" (al_wells) failed: exit code 1: RuntimeError: the gauge source answered 503'
   )
+  const run = (await getIntegration(pool, "al_wells"))!.runs[0]
+  assert.equal(run.errorSummary, "exit code 1: RuntimeError: the gauge source answered 503")
+  assert.equal(run.error, traceback)
   await finishedRun("al_wells", "succeeded", "2026-12-03T13:00:00Z")
   assert.equal(await sweepAlerts(pool, URL, hook.send, new Date("2026-12-03T13:01:00Z")), 1)
 })
