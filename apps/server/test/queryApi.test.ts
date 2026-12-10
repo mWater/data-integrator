@@ -46,12 +46,21 @@ let pool: pg.Pool
 let server: Server
 let base: string
 let bearer: string
+let runId: string
 
 before(async () => {
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
   await installIntegration(pool, SOURCE)
+  runId = (
+    await pool.query(
+      `INSERT INTO app.runs (integration_id, trigger, status, started_at, finished_at, definition_version, inputs, stats)
+       VALUES ('q_src', 'manual', 'succeeded', '2026-11-29T03:57:15Z', '2026-11-29T03:57:47Z', 1,
+               '{"aoi": null, "settings": {}}', '{"rows": 3}')
+       RETURNING id`
+    )
+  ).rows[0].id
 
   const client = await pool.connect()
   try {
@@ -65,7 +74,7 @@ before(async () => {
         { name: "well_b", level: 7.9, visits: "9007199254740993", geom: { type: "Point", coordinates: [45.5, -20.1] } },
         { name: "spring_c", level: 1.3, visits: null, geom: null }
       ],
-      randomUUID()
+      runId
     )
     await client.query("COMMIT")
   } finally {
@@ -158,6 +167,115 @@ test("rows: integer columns are JSON numbers", async () => {
 
   const csv = await (await get("/api/tables/q_sites/rows?format=csv&columns=name,visits&order=name")).text()
   assert.equal(csv, "name,visits\nspring_c,\nwell_a,12\nwell_b,9007199254740993\n")
+})
+
+test("rows: origin adds the integration, the run and when it loaded", async () => {
+  const origin = { _integration_id: "q_src", _run_id: runId, _loaded_at: "2026-11-29T03:57:47.000Z" }
+  const body = await (await get("/api/tables/q_sites/rows?columns=name&order=name&limit=1&origin=true")).json()
+  assert.deepEqual(body.columns, ["name", "_integration_id", "_run_id", "_loaded_at"])
+  assert.deepEqual(body.rows, [{ name: "spring_c", ...origin }])
+
+  // Not asked for, not returned
+  const plain = await (await get("/api/tables/q_sites/rows?columns=name&order=name&limit=1&origin=false")).json()
+  assert.deepEqual(plain, { columns: ["name"], rows: [{ name: "spring_c" }] })
+  assert.equal((await get("/api/tables/q_sites/rows?origin=yes")).status, 400)
+
+  const csv = await (await get("/api/tables/q_sites/rows?format=csv&columns=name&order=name&limit=1&origin=true")).text()
+  assert.equal(csv, `name,_integration_id,_run_id,_loaded_at\nspring_c,q_src,${runId},2026-11-29T03:57:47.000Z\n`)
+
+  const geo = await (await get("/api/tables/q_sites/rows?format=geojson&columns=name,geom&origin=true")).json()
+  const wellA = geo.features.find((f: { properties: { name: string } }) => f.properties.name === "well_a")
+  assert.deepEqual(wellA.properties, { name: "well_a", ...origin })
+
+  // Rows can be picked by the run that loaded them
+  const byRun = (value: string) => encodeURIComponent(JSON.stringify([{ column: "_run_id", op: "=", value }]))
+  assert.equal((await (await get(`/api/tables/q_sites/rows?where=${byRun(runId)}`)).json()).rows.length, 3)
+  assert.equal((await (await get(`/api/tables/q_sites/rows?where=${byRun(randomUUID())}`)).json()).rows.length, 0)
+})
+
+test("rows: origin works on a table whose columns are named like a run's", async () => {
+  const client = await pool.connect()
+  try {
+    await client.query("BEGIN")
+    await applyRows(
+      client,
+      {
+        kind: "table",
+        tableId: "q_statuses",
+        action: "replace",
+        columns: [
+          { id: "id", type: "text" },
+          { id: "status", type: "text" },
+          { id: "finished_at", type: "date" }
+        ]
+      } as never,
+      [
+        { id: "a", status: "open", finished_at: "2026-01-02" },
+        { id: "b", status: "closed", finished_at: "2026-01-03" }
+      ],
+      runId
+    )
+    await client.query("COMMIT")
+  } finally {
+    client.release()
+  }
+  const where = encodeURIComponent(JSON.stringify([{ column: "status", op: "=", value: "open" }]))
+  const body = await (await get(`/api/tables/q_statuses/rows?origin=true&where=${where}&order=finished_at.desc`)).json()
+  assert.deepEqual(body.rows, [
+    {
+      id: "a",
+      status: "open",
+      finished_at: "2026-01-02",
+      _integration_id: "q_src",
+      _run_id: runId,
+      _loaded_at: "2026-11-29T03:57:47.000Z"
+    }
+  ])
+})
+
+test("runs: the run a row names can be read by id", async () => {
+  const run = await (await get(`/api/runs/${runId}`)).json()
+  assert.deepEqual(run, {
+    id: runId,
+    integrationId: "q_src",
+    trigger: "manual",
+    status: "succeeded",
+    startedAt: "2026-11-29T03:57:15.000Z",
+    finishedAt: "2026-11-29T03:57:47.000Z",
+    definitionVersion: 1,
+    inputs: { aoi: null, settings: {} },
+    stats: { rows: 3 },
+    error: null,
+    flags: null
+  })
+  assert.equal((await get(`/api/runs/${randomUUID()}`)).status, 404)
+  assert.equal((await get("/api/runs/not-a-run")).status, 404)
+  assert.equal((await fetch(`${base}/api/runs/${runId}`)).status, 401)
+
+  // Uploaded filenames can carry personal data: a viewer reads the run without them
+  const file = { path: "files/survey.csv", versionId: randomUUID(), version: 2, filename: "jane-doe-survey.csv", sha256: "ab", sizeBytes: 12, uploadedAt: "2026-11-28T10:00:00.000Z" }
+  const fileRun = await pool.query(
+    `INSERT INTO app.runs (integration_id, trigger, status, inputs) VALUES ('q_src', 'manual', 'succeeded', $1) RETURNING id`,
+    [JSON.stringify({ inputs: {}, files: { survey: file }, aoi: null, settings: {} })]
+  )
+  const asViewer = await (await get(`/api/runs/${fileRun.rows[0].id}`)).json()
+  assert.deepEqual(asViewer.inputs.files.survey, { ...file, filename: null })
+  const editor = await createUser(pool, "runs-editor@example.org", "hunter2hunter2", "editor")
+  const editorBearer = await createApiToken(pool, editor.id, "runs-token")
+  const asEditor = await (
+    await fetch(`${base}/api/runs/${fileRun.rows[0].id}`, { headers: { authorization: `Bearer ${editorBearer}` } })
+  ).json()
+  assert.deepEqual(asEditor.inputs.files.survey, file)
+
+  // A design session's trial run loads nothing into the dataset
+  const session = await pool.query(
+    `INSERT INTO app.agent_sessions (kind, status, client_state, usage) VALUES ('designer', 'paused', '{}', '{}') RETURNING id`
+  )
+  const trial = await pool.query(
+    `INSERT INTO app.runs (session_id, trigger, status) VALUES ($1, 'agent', 'succeeded') RETURNING id`,
+    [session.rows[0].id]
+  )
+  assert.equal((await get(`/api/runs/${trial.rows[0].id}`)).status, 404)
 })
 
 test("rows: csv and geojson formats", async () => {

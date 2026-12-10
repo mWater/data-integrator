@@ -40,7 +40,7 @@ import {
   UPLOAD_PATH
 } from "./filesApi.js"
 import { RasterStore } from "./rasterStore.js"
-import { listTables, parseRowsQuery, queryRows, rowsToCsv, rowsToGeoJson } from "./queryApi.js"
+import { getRun, listTables, parseRowsQuery, queryRows, rowsToCsv, rowsToGeoJson } from "./queryApi.js"
 import {
   canViewDashboard,
   deleteDashboard,
@@ -872,6 +872,15 @@ async function route(
     } else {
       json(res, 200, { columns: result.columns, rows: result.rows })
     }
+    return
+  }
+
+  // The run a row's _run_id names: what loaded the row, from what, and when
+  const runInfoMatch = pathname.match(/^\/api\/runs\/([^/]+)$/)
+  if (runInfoMatch && req.method === "GET") {
+    const run = UUID.test(runInfoMatch[1]) ? await getRun(pool, runInfoMatch[1], { redact: user.role === "viewer" }) : null
+    if (!run) json(res, 404, { error: "unknown run" })
+    else json(res, 200, run)
     return
   }
 

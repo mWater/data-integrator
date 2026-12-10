@@ -7,6 +7,15 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- The API says where each row came from. Every stored row has always carried
+  the id of the run that loaded it, but only inside the database. `GET
+  /api/tables/:tableId/rows` now takes `origin=true`, which adds three fields
+  to each row in the JSON, CSV and GeoJSON formats: `_integration_id`,
+  `_run_id` and `_loaded_at`. The new `GET /api/runs/:runId` returns that
+  run: how it was started, when, which version of the integration's settings
+  it used and what it read. `where` accepts `_run_id`, which selects the rows
+  one run loaded. Without `origin=true` responses are unchanged. No database
+  change.
 - Whole numbers leave the API as JSON numbers. `integer` columns read through
   `GET /api/tables/:tableId/rows` were returned as text (`"level": "1"`), so
   every client had to convert them. They are now numbers in the JSON and
