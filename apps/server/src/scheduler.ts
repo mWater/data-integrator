@@ -16,7 +16,8 @@
  *   indexes' job, not the workers'.
  * - Reaper: periodically fails runs with stale heartbeats, releasing the
  *   one-running constraint so the next tick can re-enqueue, and drops staging
- *   tables those runs left behind.
+ *   tables those runs left behind. The same loop reports integrations that
+ *   started failing, went overdue or recovered (alerts.ts).
  *
  * Snapshot retention (superseded and expired raster snapshots) sweeps after
  * every run a worker finishes and hourly from the reaper, so paused
@@ -28,6 +29,7 @@ import { advanceCurrentPointers } from "./catalog.js"
 import { dropOrphanStagedTables } from "./destinations.js"
 import { claimNextRun, executeRun, ExecutorDeps, reapStaleRuns, RUN_LABEL } from "./executor.js"
 import { pruneSnapshots } from "./retention.js"
+import { sweepAlerts } from "./alerts.js"
 import { sweepHousekeeping } from "./housekeeping.js"
 import { TileRenderer } from "./tiles.js"
 import { cronMatches, parseCron } from "./cron.js"
@@ -52,6 +54,8 @@ export interface SchedulerOptions {
   tiles?: TileRenderer
   /** Tile + basemap cache budget in MB; absent or 0 skips eviction */
   tileCacheMb?: number
+  /** Where integration alerts are posted (alerts.ts); absent or null sends none */
+  alertWebhookUrl?: string | null
 }
 
 /** A running scheduler; stop() resolves once all loops have wound down. */
@@ -181,6 +185,13 @@ export function startScheduler(deps: ExecutorDeps, options: SchedulerOptions = {
       await reapStaleRuns(deps.pool).catch(err => console.error("scheduler reap failed:", err))
       await dropOrphanStagedTables(deps.pool).catch(err => console.error("staging cleanup failed:", err))
       await advanceCurrentPointers(deps.pool).catch(err => console.error("current snapshot sweep failed:", err))
+      if (options.alertWebhookUrl) {
+        await sweepAlerts(deps.pool, options.alertWebhookUrl)
+          .then(n => {
+            if (n > 0) console.log(`alerts: reported ${n} change(s)`)
+          })
+          .catch(err => console.error(`alert delivery failed: ${err instanceof Error ? err.message : err}`))
+      }
       if (Date.now() - lastPrune >= PRUNE_INTERVAL_MS) await prune()
       if (Date.now() - lastHousekeeping >= HOUSEKEEPING_INTERVAL_MS) {
         lastHousekeeping = Date.now()

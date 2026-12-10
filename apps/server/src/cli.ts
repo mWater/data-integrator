@@ -38,6 +38,8 @@
  *                           their layer's retention, with files and cached tiles.
  *   localize-library        Wrap and translate library entry text into every
  *                           supported locale (library authoring; needs a model).
+ *   alert-test              Send a test message to ALERT_WEBHOOK_URL, to check that
+ *                           integration alerts will arrive.
  *   serve                   HTTP API and map page.
  */
 import { readFile, stat } from "node:fs/promises"
@@ -61,6 +63,7 @@ import { createApiServer } from "./server.js"
 import { basemapConfigFrom, BasemapProxy } from "./basemap.js"
 import { AppConfig, describeConfig, loadConfig } from "./config.js"
 import { AiRuntime } from "./aiSettings.js"
+import { sendTestAlert } from "./alerts.js"
 import { startScheduler } from "./scheduler.js"
 import { registerMissingRasters } from "./rasterSql.js"
 import { installLibraryEntry, readEntryCode } from "./library.js"
@@ -555,6 +558,20 @@ async function main(): Promise<number> {
         }
         return 0
       }
+      case "alert-test": {
+        if (!config.alertWebhookUrl) {
+          console.error("ALERT_WEBHOOK_URL is not set")
+          return 1
+        }
+        try {
+          await sendTestAlert(pool, config.alertWebhookUrl)
+        } catch (err) {
+          console.error(`Test alert not sent: ${err instanceof Error ? err.message : String(err)}`)
+          return 1
+        }
+        console.log("Test alert sent")
+        return 0
+      }
       case "serve": {
         // The area-of-interest shape is derived state; rebuilding it at boot
         // picks up updated bundled boundaries. A missing boundary is logged,
@@ -587,7 +604,7 @@ async function main(): Promise<number> {
         // itself (browse, query, design) stands without one
         try {
           await deps.runner.ensureReady()
-          startScheduler(deps, { tiles, tileCacheMb: config.tileCacheMb })
+          startScheduler(deps, { tiles, tileCacheMb: config.tileCacheMb, alertWebhookUrl: config.alertWebhookUrl })
           console.log("Scheduler running (cron enqueue, queue workers, stale-run reaper)")
         } catch (err) {
           console.log(`No job runner available; scheduler disabled (${err instanceof Error ? err.message : err})`)
@@ -620,7 +637,7 @@ async function main(): Promise<number> {
       }
       default:
         console.error(
-          "Usage: cli.js migrate | install <file|dir> | library-install <id>... | run <integrationId> [--rebuild] | user add|passwd|list|token|disable|enable | secret list|set|export|import | agent [integrationId|sessionId] | files list|purge | register-rasters [--all] | prune-snapshots | localize-library | serve"
+          "Usage: cli.js migrate | install <file|dir> | library-install <id>... | run <integrationId> [--rebuild] | user add|passwd|list|token|disable|enable | secret list|set|export|import | agent [integrationId|sessionId] | files list|purge | register-rasters [--all] | prune-snapshots | localize-library | alert-test | serve"
         )
         return 1
     }

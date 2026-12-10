@@ -244,6 +244,10 @@ band) and `expectedCadence` (ISO 8601 duration). After each successful job:
   `run_integration` result.
 - `expectedCadence` raises an "overdue" alert on the home page when an enabled
   integration has no successful run within twice the cadence.
+- With `ALERT_WEBHOOK_URL` set, the scheduler posts a message when an integration
+  starts failing, goes overdue or recovers (`alerts.ts`; see
+  [Deployment](Deployment.md#alerts)). What was last reported is kept in the settings
+  table, so each change is reported once.
 
 ## Scheduling and runs
 

@@ -30,6 +30,15 @@ test("loadConfig: VITE_DEV_URL must be a local origin", () => {
   assert.throws(() => loadConfig({ DATABASE_URL: DB, VITE_DEV_URL: "https://example.com" }), /VITE_DEV_URL/)
 })
 
+test("loadConfig: ALERT_WEBHOOK_URL is an http(s) address, and a bad one is not echoed", () => {
+  assert.equal(loadConfig({ DATABASE_URL: DB }).alertWebhookUrl, null)
+  assert.equal(loadConfig({ DATABASE_URL: DB, ALERT_WEBHOOK_URL: " https://chat.example.org/hooks/abc " }).alertWebhookUrl, "https://chat.example.org/hooks/abc")
+  assert.throws(
+    () => loadConfig({ DATABASE_URL: DB, ALERT_WEBHOOK_URL: "chat.example.org/hooks/s3cret" }),
+    (err: Error) => err.message.includes("ALERT_WEBHOOK_URL must be an http(s) URL") && !err.message.includes("s3cret")
+  )
+})
+
 test("loadConfig: reports every problem at once", () => {
   assert.throws(
     () => loadConfig({ PORT: "eighty", AGENT_EFFORT: "extreme" }),
