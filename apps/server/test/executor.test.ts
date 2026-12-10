@@ -14,6 +14,7 @@ import { Runner } from "@mwater/integration-runner"
 import { IntegrationDefinition } from "@data-integrator/definitions"
 import { migrate } from "../src/migrations.js"
 import { installIntegration } from "../src/install.js"
+import { loadLibraryEntry } from "../src/library.js"
 import { claimNextRun, executeRun, ExecutorDeps } from "../src/executor.js"
 import { cleanupScratch, draftSchema, scratchLayerId } from "../src/scratch.js"
 import { JOB_TMP_DIR } from "../src/jobTmp.js"
@@ -25,6 +26,7 @@ import { startTestDb, TestDb } from "./helpers/pg.js"
 const execFileP = promisify(execFile)
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 const PY_IMAGE = "localhost/integrator-runtime-python:dev"
+const LIBRARY_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "library")
 
 async function ok(cmd: string, args: string[]): Promise<boolean> {
   try {
@@ -500,6 +502,77 @@ def run(ctx):
   assert.match(result.rows[0].log, /flag: e2e_checked_rows\.value: 2 values outside 0 to 10/)
   // Flagged data still lands
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM data.e2e_checked_rows")).rows[0].n, 3)
+}, { timeout: 180_000 })
+
+test("a job's warnings flag the run, which still loads its data", { skip: !AVAILABLE }, async () => {
+  const warned: IntegrationDefinition = {
+    ...DEFINITION,
+    id: "e2e_warned",
+    destinations: [{ kind: "table", tableId: "e2e_warned_rows", action: "replace", columns: [{ id: "site", type: "text" }] }],
+    code: `
+def run(ctx):
+    return {
+        "data": {"e2e_warned_rows": [{"site": "a"}]},
+        "warnings": ["2 of 3 records were left out:\\n  no site id", "  "],
+    }
+`
+  }
+  await installIntegration(pool, warned)
+  await pool.query(`INSERT INTO app.runs (integration_id, trigger, status) VALUES ('e2e_warned', 'manual', 'queued')`)
+  const run = await claimNextRun(pool, "test-worker")
+  await executeRun(deps, run!)
+  const result = await pool.query("SELECT status, flags, log FROM app.runs WHERE id = $1", [run!.id])
+  assert.equal(result.rows[0].status, "succeeded")
+  assert.deepEqual(result.rows[0].flags, [{ rule: "job", message: "2 of 3 records were left out: no site id" }])
+  assert.match(result.rows[0].log, /flag: 2 of 3 records were left out: no site id/)
+  assert.equal((await pool.query("SELECT count(*)::int AS n FROM data.e2e_warned_rows")).rows[0].n, 1)
+
+  // Warnings that are not a list of text break the result contract: nothing loads
+  await installIntegration(pool, { ...warned, code: 'def run(ctx):\n    return {"data": {"e2e_warned_rows": []}, "warnings": "left some out"}\n' })
+  await pool.query(`INSERT INTO app.runs (integration_id, trigger, status) VALUES ('e2e_warned', 'manual', 'queued')`)
+  const bad = await claimNextRun(pool, "test-worker")
+  await executeRun(deps, bad!)
+  const failed = await pool.query("SELECT status, error FROM app.runs WHERE id = $1", [bad!.id])
+  assert.equal(failed.rows[0].status, "failed")
+  assert.match(failed.rows[0].error, /warnings in the run result must be a list of strings/)
+  assert.equal((await pool.query("SELECT count(*)::int AS n FROM data.e2e_warned_rows")).rows[0].n, 1)
+}, { timeout: 180_000 })
+
+test("the sensor webhook entry flags a batch it left readings out of", { skip: !AVAILABLE }, async () => {
+  const entry = await loadLibraryEntry(LIBRARY_PATH, "insitu_sensor_webhook")
+  assert.ok(entry)
+  await installIntegration(pool, entry!)
+  const reading = { station_id: "GW-001", variable: "groundwater_level", timestamp: "2026-11-29T03:00:00Z", value: 12.4, unit: "m" }
+  const batch = [
+    reading,
+    { ...reading, timestamp: "2026-11-29T03:30:00Z", value: 12.5 },
+    { ...reading, timestamp: "2026-11-29T03:30:00Z", value: 12.5 },
+    { ...reading, station_id: "RG-002", variable: "rainfall", value: 3.2, unit: "mm", longitude: 47.5, latitude: -18.9 },
+    { ...reading, timestamp: "not-a-date" },
+    { ...reading, value: "abc" },
+    { ...reading, longitude: 460, latitude: -18.9 }
+  ]
+  await pool.query("INSERT INTO app.webhook_events (integration_id, payload) VALUES ('insitu_sensor_webhook', $1)", [JSON.stringify(batch)])
+  await pool.query(`INSERT INTO app.runs (integration_id, trigger, status) VALUES ('insitu_sensor_webhook', 'webhook', 'queued')`)
+  const run = await claimNextRun(pool, "test-worker")
+  await executeRun(deps, run!)
+  const result = await pool.query("SELECT status, error, flags, stats FROM app.runs WHERE id = $1", [run!.id])
+  assert.equal(result.rows[0].status, "succeeded", result.rows[0].error)
+  assert.equal(result.rows[0].stats.rows.sensor_readings, 3)
+  assert.deepEqual(result.rows[0].flags, [
+    {
+      rule: "job",
+      message:
+        "3 of 7 readings were left out as malformed (payload[0][4]: timestamp is not valid ISO 8601; payload[0][5]: value must be a finite number; payload[0][6]: longitude must be between -180 and 180)"
+    }
+  ])
+
+  // A clean batch raises none
+  await pool.query("INSERT INTO app.webhook_events (integration_id, payload) VALUES ('insitu_sensor_webhook', $1)", [JSON.stringify(reading)])
+  await pool.query(`INSERT INTO app.runs (integration_id, trigger, status) VALUES ('insitu_sensor_webhook', 'webhook', 'queued')`)
+  const clean = await claimNextRun(pool, "test-worker")
+  await executeRun(deps, clean!)
+  assert.equal((await pool.query("SELECT flags FROM app.runs WHERE id = $1", [clean!.id])).rows[0].flags, null)
 }, { timeout: 180_000 })
 
 test("derived integration: /in materialization and lineage", { skip: !AVAILABLE }, async () => {

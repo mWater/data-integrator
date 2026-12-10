@@ -5,7 +5,8 @@
  * Data-quality rules from a definition's `validation` block and its enum
  * columns, evaluated on what each run wrote. Violations flag the run; they
  * never reject its data, so a source that legitimately moves outside a
- * declared range keeps loading while the operator is told.
+ * declared range keeps loading while the operator is told. A job's own
+ * warnings (what it left out or could not read) flag the run the same way.
  *
  * Tables are checked exactly, over the rows the run wrote (`_run_id`).
  * Raster bands are checked against approximate statistics (GDAL reads
@@ -22,12 +23,12 @@ const execFileP = promisify(execFile)
 
 /** One data-quality finding on a run. */
 export interface RunFlag {
-  /** tableId or layerId */
-  destinationId: string
-  /** Column id or band id */
-  field: string
-  /** Which rule raised it */
-  rule: "range" | "enum"
+  /** tableId or layerId; absent for a job warning */
+  destinationId?: string
+  /** Column id or band id; absent for a job warning */
+  field?: string
+  /** Which rule raised it; "job" is a warning the job returned */
+  rule: "range" | "enum" | "job"
   /** Values outside the rule (tables); absent for rasters */
   count?: number
   /** Observed minimum (rasters, approximate) */
@@ -36,6 +37,33 @@ export interface RunFlag {
   observedMax?: number
   /** One-line description for logs, the UI and the agent */
   message: string
+}
+
+/** Most warnings of one run that become flags; a closing flag counts the rest. */
+const MAX_JOB_WARNINGS = 20
+
+/** Longest job warning kept; longer ones are cut. */
+const MAX_JOB_WARNING_LENGTH = 500
+
+/**
+ * Flags for the warnings a job returned (RunResult.warnings). Throws when
+ * they are not a list of text, like any other breach of the result contract.
+ * Line breaks become spaces, so each flag stays one line of the run log.
+ */
+export function jobWarningFlags(warnings: unknown): RunFlag[] {
+  if (warnings === undefined || warnings === null) return []
+  if (!Array.isArray(warnings) || warnings.some(w => typeof w !== "string")) {
+    throw new Error("warnings in the run result must be a list of strings")
+  }
+  const texts = (warnings as string[]).map(w => w.replace(/\s+/g, " ").trim()).filter(w => w !== "")
+  const flags: RunFlag[] = texts.slice(0, MAX_JOB_WARNINGS).map(text => ({
+    rule: "job",
+    message: text.length > MAX_JOB_WARNING_LENGTH ? `${text.slice(0, MAX_JOB_WARNING_LENGTH)}…` : text
+  }))
+  if (texts.length > MAX_JOB_WARNINGS) {
+    flags.push({ rule: "job", message: `${texts.length - MAX_JOB_WARNINGS} more warnings were returned and are not listed` })
+  }
+  return flags
 }
 
 /** Quotes an identifier already validated by the definition grammar. */

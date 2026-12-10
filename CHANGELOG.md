@@ -7,6 +7,17 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- A run that leaves input out says so. An integration's code can now return
+  `warnings` with its result, one line each, for anything it skipped or could
+  not read while still succeeding. Each becomes a flag on the run, next to the
+  findings of the validation rules: listed in the run history, on the home
+  page and in `flags` from the API. The run history marks a flagged run
+  "flagged", not "succeeded". The sensor webhook library entry
+  (`insitu_sensor_webhook`) uses it: a batch with malformed readings loaded
+  the good ones and reported success, with the rejections only in the run
+  log; it now raises a flag saying how many were left out and why. Installed
+  copies of that entry show an update in the Library. No database change, and
+  no runtime image change.
 - Every source file carries a license header: a copyright line and
   `SPDX-License-Identifier: Apache-2.0`, in 230 files (TypeScript, Python,
   shell, SQL, CSS, HTML, the CI workflow and the runtime Dockerfiles). A file

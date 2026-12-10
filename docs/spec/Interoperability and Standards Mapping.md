@@ -175,8 +175,8 @@ that push rather than serve an API.
 The library's generic sensor entry (`insitu_sensor_webhook`) defines a
 liberal convention on top: a body may be a single reading object, an array
 of readings, or an `{"events": [...]}` wrapper; malformed readings are
-rejected individually and reported in the run log without failing the
-batch. It merges on station, variable and timestamp, so redelivery updates
+rejected individually without failing the batch, listed in the run log,
+and reported as a warning that flags the run. It merges on station, variable and timestamp, so redelivery updates
 rather than duplicates, which makes at-least-once delivery from the sender
 safe.
 

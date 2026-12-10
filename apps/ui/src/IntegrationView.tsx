@@ -331,7 +331,13 @@ export function IntegrationView({ integrationId, canDesign, isAdmin }: Integrati
                 <tr key={run.id}>
                   <td>{run.startedAt ? formatDateTime(run.startedAt) : T`queued`}</td>
                   <td>{triggerLabels()[run.trigger] ?? run.trigger}</td>
-                  <td><span className={`chip chip-${run.status}`}>{runStatusLabels()[run.status] ?? run.status}</span></td>
+                  <td>
+                    {run.status === "succeeded" && run.flags ? (
+                      <span className="chip chip-paused">{T`flagged`}</span>
+                    ) : (
+                      <span className={`chip chip-${run.status}`}>{runStatusLabels()[run.status] ?? run.status}</span>
+                    )}
+                  </td>
                   <td className="dim">
                     {run.error
                       ? run.error.slice(0, 120)
@@ -340,7 +346,7 @@ export function IntegrationView({ integrationId, canDesign, isAdmin }: Integrati
                         : ""}
                     {run.flags && (
                       <ul className="run-flags">
-                        {run.flags.map(flag => <li key={`${flag.destinationId}.${flag.field}.${flag.rule}`}>{flag.message}</li>)}
+                        {run.flags.map((flag, index) => <li key={index}>{flag.message}</li>)}
                       </ul>
                     )}
                   </td>

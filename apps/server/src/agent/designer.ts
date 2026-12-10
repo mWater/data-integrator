@@ -251,12 +251,15 @@ catalog maps each declared raster layerId to {snapshots: [{timestamp, timestampE
 sources}]} already promoted, ascending. Use it within incremental runs to skip periods
 already published; return no artifact for a period that needs no update.
 webhookData is the batch of deliveries since the last run. Never fail the whole
-batch on a malformed event: load the valid events, skip the bad ones, and report
-each rejection loudly in the log with a rejected count in the result.
+batch on a malformed event: load the valid events, skip the bad ones, print each
+rejection in the log, and return one warning saying how many were left out and why.
 Return: {data?: {tableId: [row objects matching declared columns]}, tables?: [{tableId,
 path (relative to /out), format? "geojson"|"fgb"|"gpkg"|"csv"}], rasters?: [{layerId,
 path (relative to /out, e.g. "pop_2023.tif"), timestamp, timestampEnd?, footprint?
-[w,s,e,n], crs?, metadata?}], state?: any}. Geometry columns take GeoJSON; raster files should be COGs.
+[w,s,e,n], crs?, metadata?}], state?: any, warnings?: [one line of text each]}. Geometry columns take
+GeoJSON; raster files should be COGs. warnings are for anything the run left out or could not read while
+still succeeding (records skipped as malformed, a source that answered in part): each flags the run for
+the operator, where a line in the log alone goes unseen.
 A raster snapshot is normally one file (path). When the product is a set of tiles too
 large to merge (high resolution over a large extent), give sources: [{path, footprint?}]
 instead of path and the tiles are mosaicked at read time. sources: [] publishes an empty
@@ -945,7 +948,7 @@ ${index}`
     if (stats) parts.push(`stats: ${JSON.stringify(stats)}`)
     if (flags) {
       parts.push(
-        `validation flags (data committed, but check whether the data or the rule is wrong):\n${(flags as RunFlag[]).map(f => `- ${f.message}`).join("\n")}`
+        `flags (data committed; a validation flag means the data or the rule is wrong, and the job's own warnings are listed with them):\n${(flags as RunFlag[]).map(f => `- ${f.message}`).join("\n")}`
       )
     }
     if (error) parts.push(`error: ${error}`)

@@ -209,8 +209,11 @@ items.
 - `GET /api/integrations` - installed integrations with last-run status.
 - `GET /api/integrations/:id` - detail: current definition and version,
   enabled and status, the 50 most recent runs (status, times, stats, error,
-  and `flags`: data-quality findings from the definition's validation rules,
-  null when none), and per-destination stored-data counts.
+  and `flags`: data-quality findings, null when none), and per-destination
+  stored-data counts. A flag is `{rule, message}` with `destinationId` and
+  `field` for a validation rule (`rule` is `range` or `enum`); `rule: "job"`
+  is a warning the job itself returned, such as readings it left out as
+  malformed.
 - `GET /api/runs/:runId` - one run by id, the id rows carry in `_run_id`:
   `{id, integrationId, trigger, status, startedAt, finishedAt,
   definitionVersion, inputs, stats, error, flags}`. `definitionVersion` is the
