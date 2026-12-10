@@ -16,4 +16,4 @@
  *
  * Dependency-free on purpose: the server imports it without pulling in React.
  */
-export const KIT_VERSION = "6"
+export const KIT_VERSION = "7"

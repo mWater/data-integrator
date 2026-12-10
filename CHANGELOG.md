@@ -7,6 +7,18 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- A dashboard whose query fails is not saved, and one that fails later says
+  so. The dashboard designer could store a query it had never run, and the
+  platform saved the dashboard without running it either. Each query is now
+  run when the designer sets it and again on save, with its filters empty;
+  if one fails, the save is refused with the query and its error named.
+  A dashboard could also show an empty page when a query failed: its
+  generated code returned nothing while its data was missing, or threw a
+  value with no message, for which the page showed nothing in place of
+  "Dashboard failed to render". Every dashboard now shows a notice naming
+  each query that failed, above whatever the dashboard itself renders, and a
+  dashboard that fails to render always shows what went wrong. Saved
+  dashboards get both without being rebuilt. No database change.
 - The API says where each row came from. Every stored row has always carried
   the id of the run that loaded it, but only inside the database. `GET
   /api/tables/:tableId/rows` now takes `origin=true`, which adds three fields

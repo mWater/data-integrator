@@ -130,6 +130,12 @@ export default function Dashboard(props: DashboardProps): JSX.Element
   with their snapshot timelines (pass a snapshot id to a map layer to draw that
   observation); `useTheme()` and `useLocale()` return the resolved theme tokens and the
   host's locale. Data rides the postMessage bridge underneath.
+- A failure is always visible, whatever the dashboard's own code does with it. The kit
+  shell that mounts the dashboard names each query whose latest fetch failed in a
+  notice above it, and replaces a dashboard that throws while rendering with what it
+  threw and the queries that had failed by then. Dashboard source is written per
+  dashboard, so a page that shows nothing when its data is missing cannot be ruled
+  out in the source; the shell rules out the empty page.
 - Filter state is ordinary React state wired to kit controls (`FilterBar` is
   value/onChange); `initialState`/`onStateChange` make it deep-linkable.
 
@@ -207,6 +213,14 @@ One more AgentImplementation on the harness (`agent_sessions.kind = 'dashboard'`
   so a broken build cannot burn tokens unattended).
 - Save gate (`ready_to_save` and the save endpoint): the latest build compiled and
   typechecked against the kit.
+- Query check (`set_queries`, the save endpoint and `POST /api/dashboards`): every
+  query is run before it is stored. A row query runs as it does for a viewer who has
+  set no filter: every parameter null, under the statement timeout and its row cap. A
+  tile query is planned without fetching rows, because which tiles a map requests
+  depends on its view. `set_queries` stores none of a list in which a query fails and
+  returns the errors to the agent; a save is refused with the failing query named, and
+  no version is stored. The check passes a query that fails only for some parameter
+  values, which the notice above then reports to the viewer.
 
 ## Access control
 
