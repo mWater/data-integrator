@@ -7,6 +7,17 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- The server can tell operators when an integration needs attention. With
+  the new `ALERT_WEBHOOK_URL` environment variable set to an incoming
+  webhook, it posts a message when an integration starts failing, when one
+  with an expected cadence goes overdue (a sensor that stopped sending, a
+  source that stopped publishing), and when either recovers. Each change is
+  reported once, and a message the endpoint did not accept is sent again a
+  minute later. The body is `{"text": "..."}`, which Slack, Mattermost,
+  Rocket.Chat and Google Chat accept as it is. `cli.js alert-test` sends a
+  test message. Before, a failure was visible only on the home page and to
+  the health script. See [Deployment](docs/Deployment.md#alerts). No
+  database change.
 - A run that leaves input out says so. An integration's code can now return
   `warnings` with its result, one line each, for anything it skipped or could
   not read while still succeeding. Each becomes a flag on the run, next to the

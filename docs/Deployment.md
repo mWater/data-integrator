@@ -391,6 +391,43 @@ integrations, overdue ones, runs whose data was flagged by validation rules,
 and integrations waiting for credentials. Service logs are in
 `journalctl -u data-integrator`.
 
+### Alerts
+
+So that nobody has to look, the server can tell operators when an integration
+needs attention. Set `ALERT_WEBHOOK_URL` in the env file to the address of an
+incoming webhook and restart the service:
+
+```sh
+ALERT_WEBHOOK_URL=https://chat.example.org/hooks/xxxxxxxx
+```
+
+Once a minute the server compares every enabled integration with what it last
+reported, and posts one message covering what changed:
+
+- an integration **failed**: its latest finished run failed or timed out;
+- an integration is **overdue**: it declares an expected cadence
+  (`validation.expectedCadence`) and has had no successful run within twice
+  that, which is how a sensor that stopped sending shows up;
+- an integration **has recovered**.
+
+Each change is reported once. A source that fails every night is reported the
+first night, and again only after it has recovered. If the endpoint does not
+accept a message, the server tries again a minute later.
+
+The message is a JSON body with one field, `{"text": "..."}`, sent by `POST`.
+The incoming webhooks of Slack, Mattermost, Rocket.Chat and Google Chat take
+that as it is (for a Slack address the server escapes `&`, `<` and `>`, which
+Slack reads as markup); anything else that accepts a JSON `POST`, such as a
+webhook-to-email relay, can forward it. The address usually contains a secret,
+so the server never logs it. To check the set-up:
+
+```sh
+sudo -H -u integrator bash -c 'set -a; . /etc/data-integrator/env; set +a; cd /opt/data-integrator && node apps/server/dist/cli.js alert-test'
+```
+
+Alerts are sent by the scheduler, so a server started without a job runner
+sends none. Messages are in English.
+
 ## Security event log
 
 The service writes security events to the same log, one JSON object per line

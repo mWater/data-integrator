@@ -84,6 +84,8 @@ export interface AppConfig {
   jobBlockedAddresses: string[]
   /** AGENT_EFFORT and AGENT_RESPONSE_TIMEOUT_MIN */
   agent: AgentTuning
+  /** ALERT_WEBHOOK_URL: where integration alerts are posted (alerts.ts); null sends none. A credential: never logged */
+  alertWebhookUrl: string | null
   /** Basemap proxy upstream; upstream null disables the proxy */
   basemap: { upstream: string | null; styleLight: string; styleDark: string }
 }
@@ -187,6 +189,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     )
   }
 
+  const alertWebhookUrl = env.ALERT_WEBHOOK_URL?.trim() || null
+  if (alertWebhookUrl && !/^https?:\/\/[^\s/]+/.test(alertWebhookUrl)) {
+    // The value is a credential, so it is not echoed
+    problems.push("ALERT_WEBHOOK_URL must be an http(s) URL")
+  }
+
   const viteDevUrl = env.VITE_DEV_URL?.trim().replace(/\/+$/, "") || null
   if (viteDevUrl && !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(viteDevUrl)) {
     problems.push(`VITE_DEV_URL must be a local http(s) origin, got "${viteDevUrl}"`)
@@ -227,6 +235,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       effort: (effortRaw as AgentEffort | undefined) ?? null,
       responseTimeoutMin
     },
+    alertWebhookUrl,
     basemap: {
       upstream: basemapDisabled ? null : basemapRaw.replace(/\/+$/, ""),
       styleLight: env.BASEMAP_STYLE_LIGHT ?? "styles/positron",
@@ -255,6 +264,7 @@ export function describeConfig(config: AppConfig): string {
     `tileCache=${config.tileCachePath}`,
     `secrets=${config.secretKey ? "on" : "off"}`,
     `basemap=${config.basemap.upstream ?? "off"}`,
+    `alerts=${config.alertWebhookUrl ? "on" : "off"}`,
     `ui=${config.viteDevUrl ? `vite:${config.viteDevUrl}` : "dist"}`
   ].join(" ")
 }
