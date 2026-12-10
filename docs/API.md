@@ -91,6 +91,9 @@ role. Every route below needs one of the two unless it says otherwise.
   - `format`: `json` (default, `{columns, rows}`), `csv`, or `geojson` (the
     first selected geometry column becomes the feature geometry; 400 when
     none is selected). Geometry is GeoJSON in WGS84 in every format.
+  - Values: `number` and `integer` columns are JSON numbers. An integer
+    beyond ±9,007,199,254,740,991 cannot be held exactly by a JSON number and
+    is returned as text with all its digits.
 
 ```sh
 # Large level-8 catchments from hydrosheds_hydrography, biggest first, as CSV

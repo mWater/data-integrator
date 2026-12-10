@@ -151,7 +151,6 @@ One SELECT (or WITH...SELECT) per query call, no semicolons, literal values inli
 (no $n parameters - where the raster examples below show $1, inline a literal).
 Results over 1000 rows are rejected, not truncated: aggregate in SQL, or LIMIT for
 top-N. The 15s statement timeout is real - filter before you scan.
-- Cast numeric aggregates so JSON carries numbers: round(...)::float8, count(*)::int.
 - to_char dates for display columns; keep raw ISO dates for chart time axes.
 - Geometry columns: select ST_AsGeoJSON(geom) or ST_X/ST_Y ::float8, never a raw
   geometry column.
@@ -416,7 +415,7 @@ export class AssistantImplementation implements AgentImplementation<AssistantSta
     for (const col of spec.series) {
       const sample = result.rows.find((r) => r[col] != null)?.[col]
       if (sample !== undefined && typeof sample !== "number") {
-        notes.push(`note: column "${col}" has non-numeric values (bigint/numeric arrive as strings; cast ::float8 or ::int in SQL)`)
+        notes.push(`note: column "${col}" has non-numeric values; a chart series needs numbers`)
       }
     }
     return { result: [`Chart "${spec.title}" is shown to the user, bound to ${spec.resultId}.`, ...notes].join("\n") }

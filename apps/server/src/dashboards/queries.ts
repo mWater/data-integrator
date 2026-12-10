@@ -5,6 +5,7 @@
  */
 
 import pg from "pg"
+import { jsonNumberTypes } from "../db.js"
 import { ident } from "../destinations.js"
 
 /** Absolute row cap; per-query maxRows may only lower it. */
@@ -153,7 +154,7 @@ async function runAsSqlEngine(pool: pg.Pool, sql: string, bound: unknown[]): Pro
     // Observation times are UTC instants; without this, to_char and ::date
     // in a query shift them into the server's zone (a July 1 snapshot reads June 30)
     await client.query("SET LOCAL timezone = 'UTC'")
-    return await client.query(sql, bound)
+    return await client.query({ text: sql, values: bound, types: jsonNumberTypes })
   } finally {
     await client.query("ROLLBACK").catch(() => {})
     client.release()
@@ -163,6 +164,7 @@ async function runAsSqlEngine(pool: pg.Pool, sql: string, bound: unknown[]): Pro
 /**
  * Executes a stored query with the given named parameter values. Runs read-only
  * as sql_engine with a statement timeout; errors carry client-safe messages.
+ * bigint and numeric results (count, sum, avg, round) come back as numbers.
  */
 export async function executeStoredQuery(
   pool: pg.Pool,

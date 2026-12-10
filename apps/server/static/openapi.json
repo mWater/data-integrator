@@ -265,7 +265,7 @@
           }
         ],
         "responses": {
-          "200": { "description": "{ columns, rows } | CSV text | GeoJSON FeatureCollection" },
+          "200": { "description": "{ columns, rows } | CSV text | GeoJSON FeatureCollection. number and integer columns are JSON numbers; an integer beyond ±9007199254740991 is returned as text" },
           "400": { "description": "Bad filter, column, order, or geojson without a geometry column" },
           "404": { "description": "Unknown table" }
         }

@@ -188,9 +188,19 @@ test("show_chart: validates result, columns, and pie arity", async () => {
   assert.equal(ok.result, 'Chart "Levels" is shown to the user, bound to q1.')
 })
 
+test("query: counts, sums and averages are numbers", async () => {
+  const a = impl()
+  const { state } = await runQuery(
+    a,
+    initialAssistantState(),
+    "SELECT count(*) AS n, sum(1::bigint) AS total, round(avg(level)::numeric, 2) AS mean FROM asst_sites"
+  )
+  assert.deepEqual(state.results.q1.rows[0], { n: 3, total: 3, mean: 4.47 })
+})
+
 test("show_chart: warns on string-valued series columns", async () => {
   const a = impl()
-  const { state } = await runQuery(a, initialAssistantState(), "SELECT name, count(*) AS n FROM asst_sites GROUP BY name")
+  const { state } = await runQuery(a, initialAssistantState(), "SELECT name, level::text AS n FROM asst_sites")
   const outcome = await a.execute(
     "show_chart",
     { resultId: "q1", title: "Counts", type: "bar", x: "name", series: ["n"] },

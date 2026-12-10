@@ -186,8 +186,7 @@ params[0], $2 is params[1]. Optional filters use the idiom:
 and the component passes null for "all". Queries run read-only against the data schema
 (plain table names, no schema prefix), statement timeout 15s, row-capped: aggregate in
 SQL rather than shipping raw rows. Cast dates for display (to_char) or chart buckets in
-SQL. Numeric aggregates: cast round(...) results to ::float8 so JSON carries numbers.
-PostGIS functions are available: for geometry columns select ST_X/ST_Y ::float8 (or
+SQL. PostGIS functions are available: for geometry columns select ST_X/ST_Y ::float8 (or
 ST_AsGeoJSON) for MapView geojson features - never select raw geometry to parse client-side.
 
 # Raster values in SQL

@@ -137,7 +137,9 @@ export default function Dashboard(props: DashboardProps): JSX.Element
 
 - `POST /api/dashboards/:id/queries/:name` with `{ params }` answers `{ rows }`.
   Authorization is per dashboard (below). The server validates parameter types, binds,
-  and executes.
+  and executes. Counts, sums, averages and rounded values arrive as JSON numbers
+  with no cast in the SQL; a whole number too large for a JSON number to hold
+  exactly arrives as text.
 - Dedicated `sql_engine` Postgres role: SELECT on the `data` schema only, in a
   read-only transaction with a 15 s statement timeout. Rows are capped at the query's
   `maxRows` (default 5000, at most 10000); tile queries have the per-tile byte cap
