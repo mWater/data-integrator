@@ -7,6 +7,11 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- The home page no longer hides integrations that need attention. Its lists
+  of flagged or overdue integrations, and of integrations waiting for
+  credentials, showed two lines and dropped the rest without saying so. Each
+  now ends with a count of the ones not shown, as the list of failing
+  integrations already did, in all six languages.
 - A failed run is described by what went wrong. When a job crashed, the home
   page's failure line showed the start of its error, which is the top of a
   stack trace, and the alert message would have cut the error off before

@@ -25,7 +25,7 @@ import { ensureAiAck } from "./aiAck.js"
 import { FlowDiagram } from "./FlowDiagram.js"
 import { localizeData } from "./localization.js"
 
-/** Problems listed before the rest collapse into a count. */
+/** Lines each attention list shows before the rest collapse into a count. */
 const PROBLEM_LIMIT = 2
 
 /** Short relative age of an ISO timestamp, or null when there is none. */
@@ -269,6 +269,16 @@ function Problems({ problems }: { problems: HomeProblem[] }) {
   )
 }
 
+/** Says how many lines of an attention list are not shown, so that none is dropped unseen; nothing when all are. */
+function MoreNeedAttention({ hidden }: { hidden: number }) {
+  if (hidden <= 0) return null
+  return (
+    <a className="home-alert-more" href="#/integrations">
+      {hidden === 1 ? T`${hidden} more integration needs attention` : T`${hidden} more integrations need attention`}
+    </a>
+  )
+}
+
 /** Integrations waiting on credentials: one line each, linking to the session that asked or the integration. */
 function CredentialsNeeded({ needs }: { needs: HomeCredentialNeed[] }) {
   if (needs.length === 0) return null
@@ -287,6 +297,7 @@ function CredentialsNeeded({ needs }: { needs: HomeCredentialNeed[] }) {
           <span className="home-alert-action">{need.sessionId ? T`Open the session` : T`Set credentials`}</span>
         </a>
       ))}
+      <MoreNeedAttention hidden={needs.length - PROBLEM_LIMIT} />
     </div>
   )
 }
@@ -310,6 +321,7 @@ function QualityIssues({ issues }: { issues: HomeQualityIssue[] }) {
           <span className="home-alert-action">{T`Look at the runs`}</span>
         </a>
       ))}
+      <MoreNeedAttention hidden={issues.length - PROBLEM_LIMIT} />
     </div>
   )
 }
