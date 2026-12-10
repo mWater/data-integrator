@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Frame-side bootstrap. The compiled dashboard bundle ends with
  * `mountDashboard(Dashboard)`: this connects the bridge, waits for the host

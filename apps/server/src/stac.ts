@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Read-only STAC API (core, collections, item search per collection) over
  * the raster catalog: one Collection per installed raster layer, one Item

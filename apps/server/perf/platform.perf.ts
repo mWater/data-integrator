@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Basic performance tests: the operations a user waits on, timed against a
  * fixed synthetic dataset (100,000 point rows and one 2048 x 2048 raster over

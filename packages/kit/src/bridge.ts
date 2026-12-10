@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * postMessage bridge between the sandboxed dashboard frame and its host page.
  * The frame has an opaque origin and no credentials: every query, tile byte,

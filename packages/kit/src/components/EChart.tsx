@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * EChart: the sanctioned escape hatch for chart forms the declarative Chart
  * cannot express. Takes a raw ECharts option and applies it over the theme

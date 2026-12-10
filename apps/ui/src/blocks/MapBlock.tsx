@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Map block: catalog raster layers plus GeoJSON overlays built from a stored
  * query result's rows, on the host's own maplibre (credentialed tile URLs, no

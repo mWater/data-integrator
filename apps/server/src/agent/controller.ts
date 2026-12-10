@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { generateText, ModelMessage, ToolResultPart } from "ai"
 import pg from "pg"
 import { AgentEventListener, AgentImplementation, SessionUsage, ToolOutcome } from "./types.js"

@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * nftables ruleset applied inside podman's rootless infra netns. See packages/runner/README.md:
  * jobs must run on a bridge network (slirp default has no filterable hop, gVisor's

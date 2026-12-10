@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * KitTheme: host-side theme provider, letting kit components (Chart, EChart,
  * DataTable) render outside a dashboard frame. Supplies a synthesized frame

@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Renders the architecture specifications in docs/spec/ to PDFs in docs/pdf/.
  *

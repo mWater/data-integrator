@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Filter bar and its controls. Controls are plain value/onChange React state:
  * the dashboard passes selected values into query params, and the stored SQL

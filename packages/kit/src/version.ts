@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The kit's asset version. Dashboards load kit.js/kit.css from
  * /kit/<version>/..., which the server serves immutable for a year, so this
@@ -16,4 +19,4 @@
  *
  * Dependency-free on purpose: the server imports it without pulling in React.
  */
-export const KIT_VERSION = "7"
+export const KIT_VERSION = "8"

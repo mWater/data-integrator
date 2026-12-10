@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Daily AI token caps, per user and per deployment. Counted in input plus
  * output tokens, so they hold for every provider (not all report cost). The

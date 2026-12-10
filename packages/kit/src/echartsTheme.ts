@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * ECharts init-theme derived from ThemeTokens, for the EChart escape hatch.
  * Registering it at init time makes ECharts merge the author's raw option on

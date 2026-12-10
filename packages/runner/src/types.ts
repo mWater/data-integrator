@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Resource limits applied to a single job container. */
 export interface JobLimits {
   /** CPU cores available to the job */

@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { LoadState } from "./LoadState.js"
 /**
  * The assistant page: a compose-first welcome screen (no blank chat) plus the

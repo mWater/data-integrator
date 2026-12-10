@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Host-side frame mounting: builds the sandboxed srcdoc iframe for a compiled
  * dashboard and services its bridge requests with the host's credentials.

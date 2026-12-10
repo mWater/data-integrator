@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The deployment's AI model provider, set by admins in Settings and stored in
  * app.settings with the API key encrypted under INTEGRATOR_SECRET_KEY. The

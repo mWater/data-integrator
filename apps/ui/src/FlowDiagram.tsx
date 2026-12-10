@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The platform in one picture: integrations write, everything else reads. The
  * full variant also shows the two optional ways to get an integration, which is

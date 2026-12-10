@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 United Nations Children's Fund (UNICEF)
+# SPDX-License-Identifier: Apache-2.0
+
 # Post-provisioning configuration that would otherwise be clicked through the UI:
 # users, default area of interest, site title, library installs and first runs.
 #   AOI=KEN USERS_FILE=/root/users.txt bash /opt/data-integrator/deploy/configure.sh

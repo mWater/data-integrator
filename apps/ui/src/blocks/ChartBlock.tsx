@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Chart block: a declarative kit Chart bound to a stored query result. */
 
 import { Chart } from "@data-integrator/kit"

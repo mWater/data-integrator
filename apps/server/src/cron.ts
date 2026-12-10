@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Standard 5-field cron expressions (minute hour day-of-month month
  * day-of-week), evaluated in UTC. Supports *, lists, ranges, and steps;

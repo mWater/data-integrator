@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * HTTP routes for integration files (docs/Integration Files.md): raw-body uploads,
  * the per-slot listing, downloads, and design-session staging uploads. Every

@@ -1,3 +1,6 @@
+/* Copyright 2026 United Nations Children's Fund (UNICEF) */
+/* SPDX-License-Identifier: Apache-2.0 */
+
 /* Kit stylesheet entry: Tailwind (preflight + utilities used by kit components).
    Dashboard bundles compile their own utilities against the same theme; this
    file carries the base layer so dashboards never duplicate preflight. */

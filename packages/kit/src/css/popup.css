@@ -1,3 +1,6 @@
+/* Copyright 2026 United Nations Children's Fund (UNICEF) */
+/* SPDX-License-Identifier: Apache-2.0 */
+
 /* MapLibre popup theming. Appended after MapLibre's own stylesheet (see
    build-assets.mjs) because it overrides that stylesheet's hardcoded white
    card, which is unreadable in dark mode. Values come from custom properties

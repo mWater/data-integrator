@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Optional account policy for deployments whose security standard calls for
  * it: password expiry and disabling of inactive accounts. Both are off by

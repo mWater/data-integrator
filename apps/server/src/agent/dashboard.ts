@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import pg from "pg"
 import { LanguageModel, ToolSet, tool } from "ai"
 import { z } from "zod"

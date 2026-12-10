@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Integration files (docs/Integration Files.md): versions per declared slot, which
  * version a run reads, and the current pointer a successful production run

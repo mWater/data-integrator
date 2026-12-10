@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { createServer, request as httpRequest, Server, IncomingMessage, ServerResponse } from "node:http"
 import { BasemapProxy } from "./basemap.js"
 import { readFile, rm, stat } from "node:fs/promises"

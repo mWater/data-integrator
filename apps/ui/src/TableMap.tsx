@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Map view of one destination table: MVT vector tiles straight off the
  * table's geometry column, with click popups listing the feature's

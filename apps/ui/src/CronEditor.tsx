@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Structured editor for the trigger's cron expression. Presents the common
  * shapes (hourly/daily/weekly/monthly) as pickers, decomposes an existing

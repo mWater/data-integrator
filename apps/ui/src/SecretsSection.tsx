@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Credentials panel for one integration: the secret names its definition
  * declares, whether each is set, and admin controls to set, replace, copy

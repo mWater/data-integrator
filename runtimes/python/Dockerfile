@@ -1,3 +1,6 @@
+# Copyright 2026 United Nations Children's Fund (UNICEF)
+# SPDX-License-Identifier: Apache-2.0
+
 # python runtime image: GDAL CLI + geospatial Python stack + harness.
 # Curated libraries only; integrations never install packages at run time.
 # Pinned release: the floating -latest tag serves dev builds, and two builds of

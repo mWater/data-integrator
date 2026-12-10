@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { Fragment, lazy, Suspense, useState } from "react"
 import { activityLabel } from "./activity.js"
 import { AssistantResult, MessagePart, TranscriptMessage } from "./api.js"

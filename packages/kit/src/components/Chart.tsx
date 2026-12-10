@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Chart: the single chart surface, wrapping ECharts. One value axis by design
  * (dual-axis charts are a method violation: use two charts or index the data).

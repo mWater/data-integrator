@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Daily housekeeping for tables and directories that otherwise only grow, plus
  * the account policy's inactivity rule:

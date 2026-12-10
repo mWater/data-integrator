@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Out-db raster registration: mirrors promoted snapshots into data.rasters as
  * tiled PostGIS out-db rasters referencing the COG files. Pixels stay in the

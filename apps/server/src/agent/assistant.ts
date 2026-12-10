@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The query assistant (Explore): a read-only conversational agent over the data
  * schema. Answers are markdown plus typed blocks the UI renders from tool-call

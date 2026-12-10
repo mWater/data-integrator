@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Unit tests for the Chart option builder and the EChart init theme. */
 
 import assert from "node:assert/strict"

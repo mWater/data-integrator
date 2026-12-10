@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Map view: basemap plus catalog raster layers and GeoJSON overlays. All bytes
  * come through the bridge (the frame has no credentials or network): catalog

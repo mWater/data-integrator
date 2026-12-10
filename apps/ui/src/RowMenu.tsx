@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Quiet ⋮ menu, portaled so overflow:hidden ancestors do not clip it. */
 
 import { type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useRef, useState } from "react"

@@ -7,6 +7,13 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- Every source file carries a license header: a copyright line and
+  `SPDX-License-Identifier: Apache-2.0`, in 230 files (TypeScript, Python,
+  shell, SQL, CSS, HTML, the CI workflow and the runtime Dockerfiles). A file
+  copied out of the repository keeps its license statement. JSON and Markdown
+  files carry none. The header on a library integration's code file is not
+  part of the integration's code, so installed integrations do not read as
+  out of date. No change in behaviour and no database change.
 - The time the server waits for the AI model is configurable. It waited five
   minutes for each response, a limit built into its HTTP client, and then
   asked again twice, so a self-hosted model on slow hardware was cut off

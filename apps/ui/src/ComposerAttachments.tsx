@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { useRef } from "react"
 import { Definition, FileSlotSpec } from "./api.js"
 import { formatBytes } from "./FilesSection.js"

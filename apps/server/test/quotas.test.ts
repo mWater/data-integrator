@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, writeFile, readdir, utimes } from "node:fs/promises"

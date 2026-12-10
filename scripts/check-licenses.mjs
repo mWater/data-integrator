@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * License compliance gate: every production dependency must carry an
  * OSI-approved license, recorded by SPDX identifier. The GPL and LGPL families

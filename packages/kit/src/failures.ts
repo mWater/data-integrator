@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Failed stored queries of the mounted dashboard, kept outside React so the
  * shell can name them whatever the dashboard's own code does with an error.

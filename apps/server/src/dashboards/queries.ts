@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Stored dashboard queries: frozen at design time, executed with typed bound
  * parameters under the sql_engine role (SELECT on data only). Viewers never

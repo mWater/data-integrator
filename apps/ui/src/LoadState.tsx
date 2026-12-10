@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Shared loading and recoverable read-error feedback. */
 export function LoadState({ error, onRetry }: { error?: string | null; onRetry: () => void }) {
   return error ? <div className="load-state" role="alert">

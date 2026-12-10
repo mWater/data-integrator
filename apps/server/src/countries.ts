@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Country bounding boxes for AOI selection, derived from Natural Earth
  * 1:50m Admin 0 - Countries (public domain, naturalearthdata.com).

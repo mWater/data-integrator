@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The file store: bytes of uploaded integration file versions, one file per
  * version at <root>/<versionId><ext>. Paths are built only from the version

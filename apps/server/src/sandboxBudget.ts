@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Host-wide memory budget for job sandboxes. Every path that launches a job
  * (scheduler workers, design sessions) takes a reservation sized by the job's

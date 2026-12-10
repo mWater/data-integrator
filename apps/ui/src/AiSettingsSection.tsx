@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { FormEvent, useEffect, useState } from "react"
 import { AiInfo, AiLimitsView, AiProviderKind, AiSettings, clearAiSettings, getAiLimits, getAiSettings, saveAiLimits, saveAiSettings } from "./api.js"
 import { AiDataSent } from "./aiAck.js"

@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Webhook receiver: each integration carries a random webhook_token, and
  * possession of the token is the authentication. A sender presents it in one

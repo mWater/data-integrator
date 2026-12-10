@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Data hooks for dashboard code: stored queries and freshness metadata. */
 
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react"

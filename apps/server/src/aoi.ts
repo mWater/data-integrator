@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The area of interest as a shape. The default_aoi setting is a bounding box
  * plus country codes; this module turns it into the single data.aoi row

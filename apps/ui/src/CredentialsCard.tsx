@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The credentials card in a design session: the agent asked for secrets via
  * request_secrets, and this is where the operator provides them without
