@@ -258,6 +258,12 @@
           { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 1000, "maximum": 10000 } },
           { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0 } },
           {
+            "name": "origin",
+            "in": "query",
+            "schema": { "type": "boolean", "default": false },
+            "description": "Adds each row's origin after the selected columns: _integration_id, _run_id (see /api/runs/{runId}) and _loaded_at (when that run finished)"
+          },
+          {
             "name": "format",
             "in": "query",
             "schema": { "type": "string", "enum": ["json", "csv", "geojson"], "default": "json" },
@@ -483,6 +489,16 @@
         "summary": "Integration detail: definition, version, enabled, status, the 50 most recent runs (with flags: data-quality findings, null when none), destination counts",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": { "200": { "description": "IntegrationDetail" }, "404": { "description": "Unknown integration" } }
+      }
+    },
+    "/api/runs/{runId}": {
+      "get": {
+        "summary": "One run by id, the id table rows carry in _run_id: what loaded the rows, from what, and when",
+        "parameters": [{ "name": "runId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "{ id, integrationId, trigger, status, startedAt, finishedAt, definitionVersion, inputs, stats, error, flags }" },
+          "404": { "description": "Unknown run" }
+        }
       }
     },
     "/api/integrations/{id}/run": {

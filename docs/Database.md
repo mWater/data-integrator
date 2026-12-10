@@ -411,7 +411,8 @@ One table per TableDestination, named `tableId` verbatim (validated
 | json | jsonb |
 
 System columns on every table: `_id bigint generated always as identity` (pk) and
-`_run_id uuid` (per-row lineage).
+`_run_id uuid` (per-row lineage; the API returns it with `origin=true`, see
+[API](API.md#tabular-data)).
 
 Actions: replace = build a new table, fill it, drop the old one and rename, in the
 commit transaction; append = insert; merge = upsert on a unique index over

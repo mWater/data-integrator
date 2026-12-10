@@ -91,6 +91,11 @@ role. Every route below needs one of the two unless it says otherwise.
   - `format`: `json` (default, `{columns, rows}`), `csv`, or `geojson` (the
     first selected geometry column becomes the feature geometry; 400 when
     none is selected). Geometry is GeoJSON in WGS84 in every format.
+  - `origin=true`: adds where each row came from, in every format, after the
+    selected columns: `_integration_id` (the integration that wrote it),
+    `_run_id` (the run that loaded it) and `_loaded_at` (when that run
+    finished, UTC). `GET /api/runs/:runId` describes the run. `where` accepts
+    `_run_id` with or without `origin`, which selects the rows one run loaded.
   - Values: `number` and `integer` columns are JSON numbers. An integer
     beyond ±9,007,199,254,740,991 cannot be held exactly by a JSON number and
     is returned as text with all its digits.
@@ -206,6 +211,14 @@ items.
   enabled and status, the 50 most recent runs (status, times, stats, error,
   and `flags`: data-quality findings from the definition's validation rules,
   null when none), and per-destination stored-data counts.
+- `GET /api/runs/:runId` - one run by id, the id rows carry in `_run_id`:
+  `{id, integrationId, trigger, status, startedAt, finishedAt,
+  definitionVersion, inputs, stats, error, flags}`. `definitionVersion` is the
+  entry of `/api/integrations/:id/versions` that ran, which names who saved
+  it; `inputs` is what the run read (area of interest, settings, input
+  snapshots, file versions). A viewer gets file versions with a null
+  `filename`, as in the file listing. Runs are kept indefinitely, so a row's
+  run can always be read. 404 for an unknown id.
 - `POST /api/integrations/:id/run` - manual run (editor/admin). Optional
   body `{files: {slotId: versionId}}` pins file versions (a revert, or one run
   over several replaced files); a pinned run starts at once when the
