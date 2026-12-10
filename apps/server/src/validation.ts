@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Data-quality rules from a definition's `validation` block and its enum
  * columns, evaluated on what each run wrote. Violations flag the run; they

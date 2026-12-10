@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { LanguageModel, ToolSet } from "ai"
 
 /** Event emitted by the controller while a session step runs. */

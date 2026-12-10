@@ -1,3 +1,6 @@
+# Copyright 2026 United Nations Children's Fund (UNICEF)
+# SPDX-License-Identifier: Apache-2.0
+
 # node runtime image: standard Node + curated libraries + harness.
 # Curated libraries only; integrations never install packages at run time.
 # Pinned release, bumped deliberately with the runtime version.

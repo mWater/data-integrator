@@ -56,6 +56,17 @@ Match the surrounding code. There is no linter to argue with, so the existing
 files are the specification: TypeScript throughout, no semicolons, double
 quotes, two-space indent, ES modules with `.js` import specifiers.
 
+Every source file starts with the two-line license header, in the file's
+comment style and after a `#!` line where there is one:
+
+```ts
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+```
+
+JSON and Markdown files carry none. A file that is wholly your own work can
+name you on the copyright line.
+
 Every exported type, interface, function, and interface member carries a short
 TSDoc comment. Files open with a block comment saying what the module is for
 and what decision it encodes. Comments document live constraints, not the

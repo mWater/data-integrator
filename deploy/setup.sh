@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 United Nations Children's Fund (UNICEF)
+# SPDX-License-Identifier: Apache-2.0
+
 # Provisions Data Integrator on a fresh Ubuntu 24.04 host as a systemd service.
 # Run as root on the host; safe to re-run (keeps the env file and secret key):
 #   ADMIN_EMAIL=you@example.org PUBLIC_HOSTNAME=integrator.example.org bash setup.sh

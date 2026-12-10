@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { randomBytes } from "node:crypto"
 import pg from "pg"
 import { AuthUser, hashPassword, setPasswordById } from "./auth.js"

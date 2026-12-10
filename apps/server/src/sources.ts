@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import pg from "pg"
 import { ident } from "./destinations.js"
 import { LocalizedString } from "@data-integrator/definitions"

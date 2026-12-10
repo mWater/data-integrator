@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 United Nations Children's Fund (UNICEF)
+# SPDX-License-Identifier: Apache-2.0
+
 # Read-only health report for a Data Integrator host, printed as a few indented
 # lines; exit status 1 when anything needs attention, so cron can alert. As root:
 #   bash /opt/data-integrator/deploy/health.sh   (or: ssh root@<host> bash -s < deploy/health.sh)

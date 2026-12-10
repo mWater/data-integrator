@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 United Nations Children's Fund (UNICEF)
+# SPDX-License-Identifier: Apache-2.0
+
 # Updates a host provisioned by setup.sh: optionally checks out a release, then
 # rebuilds, migrates, re-applies host guards and restarts. Run as root on the host:
 #   REF=v1.2.0 bash /opt/data-integrator/deploy/update.sh

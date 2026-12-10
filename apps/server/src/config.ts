@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Central environment configuration. The environment variables the server
  * reads are resolved and validated here, once, at startup, except the AI

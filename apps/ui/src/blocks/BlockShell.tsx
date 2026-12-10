@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Shared chrome for assistant result blocks: title, meta, actions, SQL on expand. */
 
 import { ReactNode, useState } from "react"

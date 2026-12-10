@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import pg from "pg"
 import { LocalizedString, ColumnSpec, FilterSpec } from "@data-integrator/definitions"
 import { jsonNumberTypes } from "./db.js"

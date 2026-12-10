@@ -1,3 +1,6 @@
+# Copyright 2026 United Nations Children's Fund (UNICEF)
+# SPDX-License-Identifier: Apache-2.0
+
 """License compliance gate for the Python runtime image: every installed
 distribution must carry an OSI-approved license. Runs inside the image
 (python3 scripts/check-python-licenses.py) and reads package metadata: an SPDX

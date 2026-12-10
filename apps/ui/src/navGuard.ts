@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Leave-page guard for in-app navigation. Routing is by hash, so a link
  * click or the back button has already changed the address by the time App

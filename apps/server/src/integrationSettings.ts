@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Declared integration settings: validation of a definition's `settings` and
  * `settingValues`, and resolution of the values a run passes to job code as

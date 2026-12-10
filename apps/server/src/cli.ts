@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Server CLI. Commands (DATABASE_URL required for all):
  *   migrate                 Apply pending migrations.
@@ -60,7 +63,7 @@ import { AppConfig, describeConfig, loadConfig } from "./config.js"
 import { AiRuntime } from "./aiSettings.js"
 import { startScheduler } from "./scheduler.js"
 import { registerMissingRasters } from "./rasterSql.js"
-import { installLibraryEntry } from "./library.js"
+import { installLibraryEntry, readEntryCode } from "./library.js"
 import { pruneSnapshots } from "./retention.js"
 import { randomBytes } from "node:crypto"
 import { createApiToken, createUser, setPassword } from "./auth.js"
@@ -96,14 +99,10 @@ async function loadDefinition(target: string): Promise<IntegrationDefinition> {
     return JSON.parse(await readFile(target, "utf8"))
   }
   const definition = JSON.parse(await readFile(path.join(target, "definition.json"), "utf8"))
-  for (const codeFile of ["code.py", "code.mjs"]) {
-    const code = await readFile(path.join(target, codeFile), "utf8").catch(() => null)
-    if (code !== null) {
-      definition.code = code
-      return definition
-    }
-  }
-  throw new Error(`No code.py or code.mjs in ${target}`)
+  const code = await readEntryCode(target)
+  if (code === null) throw new Error(`No code.py or code.mjs in ${target}`)
+  definition.code = code
+  return definition
 }
 
 /** Executor dependencies from the validated configuration. */

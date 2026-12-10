@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 United Nations Children's Fund (UNICEF)
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Runtime harness: maps the job payload onto the integration entrypoint.
 

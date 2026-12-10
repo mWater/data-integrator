@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Theme tokens: the brandable color and typography surface for dashboards.
  * Defaults are a validated, brand-neutral palette (categorical order is the

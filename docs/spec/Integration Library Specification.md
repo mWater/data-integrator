@@ -30,7 +30,10 @@ library/
   one code file. The code file's extension MUST match the definition's
   `runtime` (`code.py` for `python`, `code.mjs` for `node`). On
   install, the file's contents become the definition's `code` field, which
-  is therefore left empty (`""`) in the library copy.
+  is therefore left empty (`""`) in the library copy. A license header at
+  the top of the file (comment lines giving the copyright holder and the
+  SPDX identifier, and the blank line after them) marks the file and is
+  not part of the code: it is left out of `code`.
 - Directory names are the integration and skill ids and MUST match the
   identifier grammar of section 2.1.
 - Library entries are templates. They SHOULD omit `aoi` so an installed

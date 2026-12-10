@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Host-side dashboard frame: mounts a compiled bundle in the sandboxed iframe
  * and services its bridge with the viewer's session (queries, tiles, meta).

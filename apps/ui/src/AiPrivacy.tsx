@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * AI & data privacy page: exactly what the AI features send to the model
  * provider, what never leaves the deployment, and the self-hosting option.

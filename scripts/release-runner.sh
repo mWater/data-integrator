@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 United Nations Children's Fund (UNICEF)
+# SPDX-License-Identifier: Apache-2.0
+
 # Releases the runner package and the runtime images at one version.
 #
 #   scripts/release-runner.sh <version>            build, test, push, publish, tag

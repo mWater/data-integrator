@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Human activity labels for tool calls: [while running, once done]. Built per
  * call rather than once at module load, so a locale change reaches them.

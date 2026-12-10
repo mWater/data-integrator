@@ -1,3 +1,6 @@
+-- Copyright 2026 United Nations Children's Fund (UNICEF)
+-- SPDX-License-Identifier: Apache-2.0
+
 -- PostGIS opens rasters through GDAL, and 0001 enabled every GDAL driver. The
 -- raster store holds only GeoTIFFs, so only that driver is needed; the others
 -- include ones that read arbitrary local files or fetch URLs.

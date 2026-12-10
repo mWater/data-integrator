@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Dashboard persistence and access: versioned save (build included), version
  * history and restore, reads, and the per-dashboard authorization seam.

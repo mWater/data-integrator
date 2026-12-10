@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Builds the versioned kit runtime assets served at /kit/<version>/:
  *   react-core.js — react + react-dom/client + jsx-runtime bundled once

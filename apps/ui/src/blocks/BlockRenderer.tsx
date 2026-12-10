@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Renders one assistant block (table, chart, map) from a tool-call input plus
  * the session's stored results. The lazy boundary for the whole blocks chunk:

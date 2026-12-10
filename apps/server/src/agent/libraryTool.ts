@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The library as the agents see it: one search over the deployment's
  * installable entries, shared by Explore, the dashboard builder and the designer.

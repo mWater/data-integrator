@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { AiInfo, getMe, getSettings, logout, User } from "./api.js"
 import { applyLocale, availableLocales, getSavedLocale, loadCronLocale, setOfferedLocales } from "./localization.js"

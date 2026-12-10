@@ -1,3 +1,6 @@
+-- Copyright 2026 United Nations Children's Fund (UNICEF)
+-- SPDX-License-Identifier: Apache-2.0
+
 -- Initial schema; docs/Database.md describes every table. The app/data split is
 -- the security boundary: app holds the platform's own state and is never
 -- granted to query roles; data holds integration output, readable by the

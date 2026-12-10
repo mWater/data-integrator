@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Compose-first welcome card: a blank chat screen intimidates, so new agent
  * conversations start from a centered card with a big prompt box, teaching

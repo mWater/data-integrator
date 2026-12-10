@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Deployment settings stored in app.settings: behavior an administrator owns
  * and changes at runtime through the UI, as opposed to the infrastructure

@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Data table: the accessible tabular view for query results. Styled inline
  * (no stylesheet dependency) so it renders identically inside dashboard

@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** LocalizedString from ez-localize: _base names the authored locale. */
 import type { LocalizedString } from "ez-localize"
 import { currentLocale } from "./localization.js"

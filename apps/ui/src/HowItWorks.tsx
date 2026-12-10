@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Plain-language orientation: what the pieces are called, how data flows, and
  * the first three things a new user does. Linked from the home page.

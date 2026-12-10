@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * App color mode: a three-way preference (light / dark / system) persisted
  * per-device, resolved to a concrete mode, and stamped as data-theme on <html>

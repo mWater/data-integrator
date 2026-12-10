@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 United Nations Children's Fund (UNICEF)
+# SPDX-License-Identifier: Apache-2.0
+
 # Host guards for a Data Integrator host. Idempotent; setup.sh and update.sh run
 # it on every provisioning and update, or run it yourself as root:
 #   bash /opt/data-integrator/deploy/harden.sh

@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The home page summary: one round trip for everything the landing page needs,
  * so it does not fan out to the sources, integrations, dashboards and library

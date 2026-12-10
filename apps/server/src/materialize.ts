@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { copyFile, link, mkdir, writeFile } from "node:fs/promises"

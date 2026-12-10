@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Tool-call input contracts for assistant blocks (mirrors the server's zod schemas). */
 
 /** Input of show_table: the statement to run and the title above the table. */

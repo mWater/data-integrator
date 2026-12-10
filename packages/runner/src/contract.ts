@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The job contract: what the harness inside each runtime image reads from
  * stdin and what it writes to stdout. These types are the seam between the

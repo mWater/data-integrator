@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * The browsable integration library: entries under
  * <libraryPath>/integrations/<id>/ (definition.json plus one code file).
@@ -51,6 +54,23 @@ function comparableJson(definition: IntegrationDefinition): string {
   return JSON.stringify(canonicalDefinition(stripped))
 }
 
+/** A code file's license header: its copyright and SPDX comment lines and the blank line after them. */
+const LICENSE_HEADER = /^(?:(?:#|\/\/) (?:Copyright |SPDX-License-Identifier: ).*\r?\n)+(?:\r?\n)?/
+
+/**
+ * Reads an entry directory's code file (code.py or code.mjs) as a definition
+ * carries it, or null when the directory has none. The license header is left
+ * out: it marks the file, not the code a deployment installs, and update
+ * detection compares that code.
+ */
+export async function readEntryCode(dir: string): Promise<string | null> {
+  for (const codeFile of ["code.py", "code.mjs"]) {
+    const code = await readFile(path.join(dir, codeFile), "utf8").catch(() => null)
+    if (code !== null) return code.replace(LICENSE_HEADER, "")
+  }
+  return null
+}
+
 /** Loads one entry's full definition (code file inlined), or null. */
 export async function loadLibraryEntry(libraryPath: string, id: string): Promise<IntegrationDefinition | null> {
   if (!ID_PATTERN.test(id)) return null
@@ -61,14 +81,10 @@ export async function loadLibraryEntry(libraryPath: string, id: string): Promise
   } catch {
     return null
   }
-  for (const codeFile of ["code.py", "code.mjs"]) {
-    const code = await readFile(path.join(dir, codeFile), "utf8").catch(() => null)
-    if (code !== null) {
-      definition.code = code
-      return definition
-    }
-  }
-  return null
+  const code = await readEntryCode(dir)
+  if (code === null) return null
+  definition.code = code
+  return definition
 }
 
 /** Lists the library with each entry's installed/update status. */

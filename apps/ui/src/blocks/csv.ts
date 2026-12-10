@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Client-side CSV download for assistant table blocks. */
 
 /** One CSV field, quoted when it contains a delimiter, quote, or newline. */

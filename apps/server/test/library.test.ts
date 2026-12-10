@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { test, before, after } from "node:test"
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
@@ -114,6 +117,14 @@ test("library: browse, role-gated install, update detection with carry-over", as
   const afterAoi = await (await call("/api/library", viewerBearer)).json()
   assert.equal(afterAoi.entries[0].status, "installed")
 
+  // A license header on the library's code file is not part of the code
+  await writeFile(
+    path.join(libraryPath, "integrations", "lib_demo", "code.mjs"),
+    "// Copyright 2026 United Nations Children's Fund (UNICEF)\n// SPDX-License-Identifier: Apache-2.0\n\nexport default async function run() { return {} }\n"
+  )
+  const afterHeader = await (await call("/api/library", viewerBearer)).json()
+  assert.equal(afterHeader.entries[0].status, "installed")
+
   // Library moves: update detected; updating carries the local AOI over
   await writeFile(
     path.join(libraryPath, "integrations", "lib_demo", "definition.json"),
@@ -127,6 +138,7 @@ test("library: browse, role-gated install, update detection with carry-over", as
   const detail = await (await call("/api/integrations/lib_demo", viewerBearer)).json()
   assert.deepEqual(detail.definition.description, { _base: "en", en: "A better demo entry" })
   assert.equal(detail.definition.aoi, null, "local full-extent AOI carried over")
+  assert.equal(detail.definition.code, "export default async function run() { return {} }\n")
 
   const versions = await (await call("/api/integrations/lib_demo/versions", viewerBearer)).json()
   assert.equal(versions.versions[0].version, 3)

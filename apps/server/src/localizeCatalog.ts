@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Definition-text localization: wrapping the designer's plain strings into
  * LocalizedString objects, and the batched model pass that fills the

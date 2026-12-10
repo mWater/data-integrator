@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
 import pg from "pg"

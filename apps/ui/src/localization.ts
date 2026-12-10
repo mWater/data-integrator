@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * ez-localize setup. The global `T` is assigned before the first render (see
  * applyLocale in main.tsx and the locale state in App), so every localized

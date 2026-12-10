@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Snapshot retention: deletes raster snapshots nothing should read any more,
  * with their store files and cached tiles. Two kinds qualify:

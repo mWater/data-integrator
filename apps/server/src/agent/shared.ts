@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Prompt/schema building blocks shared by the SQL-facing agents. */
 
 import pg from "pg"

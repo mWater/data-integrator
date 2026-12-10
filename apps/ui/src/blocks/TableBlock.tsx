@@ -1,3 +1,6 @@
+// Copyright 2026 United Nations Children's Fund (UNICEF)
+// SPDX-License-Identifier: Apache-2.0
+
 /** Table block: a query result rendered like the data browser, with CSV download. */
 
 import { DataTable } from "@data-integrator/kit"
