@@ -1,5 +1,6 @@
 import pg from "pg"
 import { LocalizedString, ColumnSpec, FilterSpec } from "@data-integrator/definitions"
+import { jsonNumberTypes } from "./db.js"
 import { buildWhere, tableColumns } from "./materialize.js"
 
 /** Hard cap on rows per request; page with limit/offset beyond it. */
@@ -40,7 +41,10 @@ export interface RowsQuery {
 export interface RowsResult {
   /** Column names in result order */
   columns: string[]
-  /** The rows; geometry cells are GeoJSON objects */
+  /**
+   * The rows. Geometry cells are GeoJSON objects; integer cells are numbers,
+   * except a value beyond what a double holds exactly, which stays text.
+   */
   rows: Record<string, unknown>[]
   /** Names of geometry columns (for geojson rendering) */
   geometryColumns: string[]
@@ -98,11 +102,12 @@ export async function queryRows(pool: pg.Pool, tableId: string, query: RowsQuery
   try {
     await client.query("BEGIN TRANSACTION READ ONLY")
     await client.query("SET LOCAL statement_timeout = '30s'")
-    const result = await client.query(
-      `SELECT ${selectList} FROM data."${tableId}"${whereSql ? ` WHERE ${whereSql}` : ""}
+    const result = await client.query({
+      text: `SELECT ${selectList} FROM data."${tableId}"${whereSql ? ` WHERE ${whereSql}` : ""}
        ORDER BY ${orderSql} LIMIT ${limit} OFFSET ${offset}`,
-      params
-    )
+      values: params,
+      types: jsonNumberTypes
+    })
     return { columns: selected, rows: result.rows, geometryColumns }
   } finally {
     await client.query("ROLLBACK").catch(() => {})

@@ -32,6 +32,7 @@ const SOURCE: IntegrationDefinition = {
       columns: [
         { id: "name", type: "text" },
         { id: "level", type: "number" },
+        { id: "visits", type: "integer" },
         { id: "geom", type: "geometry" }
       ]
     }
@@ -59,9 +60,10 @@ before(async () => {
       client,
       SOURCE.destinations[0] as never,
       [
-        { name: "well_a", level: 4.2, geom: { type: "Point", coordinates: [47.1, -19.2] } },
-        { name: "well_b", level: 7.9, geom: { type: "Point", coordinates: [45.5, -20.1] } },
-        { name: "spring_c", level: 1.3, geom: null }
+        { name: "well_a", level: 4.2, visits: 12, geom: { type: "Point", coordinates: [47.1, -19.2] } },
+        // One past the largest whole number a double holds exactly
+        { name: "well_b", level: 7.9, visits: "9007199254740993", geom: { type: "Point", coordinates: [45.5, -20.1] } },
+        { name: "spring_c", level: 1.3, visits: null, geom: null }
       ],
       randomUUID()
     )
@@ -118,13 +120,13 @@ test("tables list describes the declared schema", async () => {
   const body = await (await get("/api/tables")).json()
   const table = body.tables.find((t: { tableId: string }) => t.tableId === "q_sites")
   assert.equal(table.integrationId, "q_src")
-  assert.deepEqual(table.columns.map((c: { id: string }) => c.id), ["name", "level", "geom"])
+  assert.deepEqual(table.columns.map((c: { id: string }) => c.id), ["name", "level", "visits", "geom"])
 })
 
 test("rows: filters, columns, order, limit, paging", async () => {
   const all = await (await get("/api/tables/q_sites/rows")).json()
   assert.equal(all.rows.length, 3)
-  assert.deepEqual(all.columns, ["name", "level", "geom"])
+  assert.deepEqual(all.columns, ["name", "level", "visits", "geom"])
 
   const where = encodeURIComponent(JSON.stringify([{ column: "level", op: ">", value: 2 }]))
   const filtered = await (await get(`/api/tables/q_sites/rows?where=${where}&order=level.desc&columns=name,level`)).json()
@@ -139,6 +141,23 @@ test("rows: filters, columns, order, limit, paging", async () => {
   assert.equal((await get("/api/tables/nope/rows")).status, 404)
   assert.equal((await get("/api/tables/q_sites/rows?order=evil")).status, 400)
   assert.equal((await get(`/api/tables/q_sites/rows?where=${encodeURIComponent('[{"column":"x;drop","op":"=","value":1}]')}`)).status, 400)
+})
+
+test("rows: integer columns are JSON numbers", async () => {
+  const body = await (await get("/api/tables/q_sites/rows?columns=name,visits&order=name")).json()
+  assert.deepEqual(body.rows, [
+    { name: "spring_c", visits: null },
+    { name: "well_a", visits: 12 },
+    // Too large for a double to hold exactly, so the digits are kept as text
+    { name: "well_b", visits: "9007199254740993" }
+  ])
+
+  const geo = await (await get("/api/tables/q_sites/rows?format=geojson&columns=name,visits,geom")).json()
+  const wellA = geo.features.find((f: { properties: { name: string } }) => f.properties.name === "well_a")
+  assert.equal(wellA.properties.visits, 12)
+
+  const csv = await (await get("/api/tables/q_sites/rows?format=csv&columns=name,visits&order=name")).text()
+  assert.equal(csv, "name,visits\nspring_c,\nwell_a,12\nwell_b,9007199254740993\n")
 })
 
 test("rows: csv and geojson formats", async () => {

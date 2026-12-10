@@ -7,6 +7,15 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- Whole numbers leave the API as JSON numbers. `integer` columns read through
+  `GET /api/tables/:tableId/rows` were returned as text (`"level": "1"`), so
+  every client had to convert them. They are now numbers in the JSON and
+  GeoJSON formats; CSV is unchanged. The same applies to dashboard queries
+  and Explore answers, where counts, sums, averages and rounded values were
+  text unless the SQL cast them. A whole number beyond ±9,007,199,254,740,991,
+  which a JSON number cannot hold exactly, is still returned as text. **API
+  clients:** a client that compared these values with text (`== "1"`) must
+  compare with numbers. No database change.
 - Integration jobs can no longer deliver mail. The sandbox's network rules
   now drop new connections from jobs to TCP port 25, the port mail servers
   use to deliver mail to each other, to every destination. Integrations read
