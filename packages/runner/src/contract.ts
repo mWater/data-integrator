@@ -72,6 +72,12 @@ export interface RunResult {
   rasters?: RasterArtifact[]
   /** Next incremental state, persisted and passed as previousState */
   state?: Record<string, unknown>
+  /**
+   * Problems the run met without failing, one line each: input records it
+   * left out, a source that answered only in part. Each flags the run, which
+   * still succeeds and loads what it returned.
+   */
+  warnings?: string[]
 }
 
 /**

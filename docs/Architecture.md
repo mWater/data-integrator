@@ -235,10 +235,13 @@ band) and `expectedCadence` (ISO 8601 duration). After each successful job:
   outside their declared codes.
 - Range rules on raster bands are checked against approximate GDAL statistics of the
   stored files.
+- A job's own `warnings` (records it left out, a source that answered in part) are
+  findings too, with `rule: "job"`. At most 20 are kept per run.
 - Findings are stored in `runs.flags` and appended to the run log. They never reject
   data: a source that legitimately moves outside a declared range keeps loading.
-- Flags show in the run history, on the home page (latest successful run flagged), and
-  in the designer's `run_integration` result.
+- Flags show in the run history (a flagged run is marked "flagged", not "succeeded"),
+  on the home page (latest successful run flagged), and in the designer's
+  `run_integration` result.
 - `expectedCadence` raises an "overdue" alert on the home page when an enabled
   integration has no successful run within twice the cadence.
 

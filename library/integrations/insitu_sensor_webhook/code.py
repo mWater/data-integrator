@@ -189,10 +189,19 @@ def run(ctx):
         f"valid_events={valid_event_count}, distinct_readings={loaded_reading_count}, "
         f"station_updates={len(station_rows)}, rejected={rejected_count}"
     )
+    warnings = []
     if rejected_count:
         print(f"WARNING: WEBHOOK BATCH CONTAINED {rejected_count} REJECTED EVENT(S)")
+        # One warning for the batch flags the run; the log lists every event
+        received = len(candidates) + structural_rejected_count
+        reasons = "; ".join(f"{path}: {reason}" for path, reason, _ in rejected[:3])
+        more = f"; and {rejected_count - 3} more in the run log" if rejected_count > 3 else ""
+        warnings.append(
+            f"{rejected_count} of {received} readings were left out as malformed ({reasons}{more})"
+        )
 
     return {
+        "warnings": warnings,
         "data": {
             "sensor_readings": list(readings.values()),
             "sensor_stations": station_rows,

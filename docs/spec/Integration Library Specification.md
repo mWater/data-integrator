@@ -590,7 +590,8 @@ assume a layout.
   "data": { "tableId": [ { "column": value, ... } ] },
   "tables": [ { "tableId": "…", "path": "…", "format": "geojson" | "fgb" | "gpkg" | "csv" } ],
   "rasters": [ { "layerId": "…", "path": "…", "timestamp": "…" } ],
-  "state": { ... }
+  "state": { ... },
+  "warnings": [ "…" ]
 }
 ```
 
@@ -624,12 +625,20 @@ nothing.
 - **`state`**: the next incremental state, persisted and delivered as
   `previousState` to the next run. This is the only authoritative
   incremental state; it is what makes ingestion resumable after outages.
+- **`warnings`**: problems the run met without failing, one line of text
+  each: input records it left out, a source that answered only in part.
+  Each is recorded on the run as a finding, like those of 2.11, and never
+  rejects the data the run returned. A job that drops records it cannot
+  load SHOULD say so here, with how many and why. An implementation MAY
+  limit how many warnings of one run it keeps and how long each is; the
+  reference implementation keeps 20 of up to 500 characters and counts the
+  rest. A value that is not an array of strings fails the run.
 
 The platform, not the job, applies the result: it casts rows to the
 declared schema, applies tabular changes transactionally, promotes raster
 files into the store, registers them in the catalog, evaluates the
-validation rules of 2.11, and records volumes, lineage, and findings on the
-run.
+validation rules of 2.11, and records volumes, lineage, and findings
+(including the job's `warnings`) on the run.
 
 ### 3.6 Runtime images
 

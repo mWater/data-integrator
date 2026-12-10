@@ -45,7 +45,7 @@ export interface RunSummary {
   stats: unknown
   /** Error message on failure */
   error: string | null
-  /** Validation flags the run raised; null when none */
+  /** Flags the run raised (validation findings and the job's own warnings); null when none */
   flags: RunFlag[] | null
 }
 

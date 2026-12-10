@@ -230,18 +230,18 @@ export interface RunSummary {
   stats: { rows?: Record<string, number>; snapshots?: number; durationMs?: number } | null
   /** Error message on failure */
   error: string | null
-  /** Validation flags the run raised; null when none */
+  /** Flags the run raised (validation findings and the job's own warnings); null when none */
   flags: RunFlag[] | null
 }
 
-/** One data-quality finding on a run: values outside a range rule or a column's codes. */
+/** One data-quality finding on a run: values outside a range rule or a column's codes, or a warning the job returned. */
 export interface RunFlag {
-  /** tableId or layerId */
-  destinationId: string
-  /** Column id or band id */
-  field: string
-  /** Which rule raised it */
-  rule: "range" | "enum"
+  /** tableId or layerId; absent for a job warning */
+  destinationId?: string
+  /** Column id or band id; absent for a job warning */
+  field?: string
+  /** Which rule raised it; "job" is a warning the job returned */
+  rule: "range" | "enum" | "job"
   /** One-line description */
   message: string
 }

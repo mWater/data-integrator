@@ -26,7 +26,7 @@ import { RasterStore } from "./rasterStore.js"
 import { createDraftSchema, draftSchema, scratchLayerId, scratchWorkDir } from "./scratch.js"
 import { createJobTmp } from "./jobTmp.js"
 import { getSecrets, secretRedactor } from "./secrets.js"
-import { evaluateRasterRules, evaluateTableRules, RunFlag } from "./validation.js"
+import { evaluateRasterRules, evaluateTableRules, jobWarningFlags, RunFlag } from "./validation.js"
 import { resolveSettings } from "./integrationSettings.js"
 import { getDefaultAoi } from "./settings.js"
 import { SandboxBudget } from "./sandboxBudget.js"
@@ -575,6 +575,8 @@ export async function executeRun(deps: ExecutorDeps, run: RunRow, opts?: RunOpti
     }
 
     const output = parseJobOutput<RunResult>(jobResult)
+    // Checked before anything is stored: malformed warnings fail the run
+    const jobFlags = jobWarningFlags(output.warnings)
     const schema = scratch ? draftSchema(scratch.sessionId) : "data"
     const layerRowFor = (layerId: string) => (scratch ? scratchLayerId(scratch.sessionId, layerId) : layerId)
 
@@ -614,8 +616,9 @@ export async function executeRun(deps: ExecutorDeps, run: RunRow, opts?: RunOpti
       })
     }
 
-    // Range rules on bands read the stored files, so they run outside the transaction
-    const flags: RunFlag[] = []
+    // What the job itself reported, then range rules on bands, which read
+    // the stored files and so run outside the transaction
+    const flags: RunFlag[] = [...jobFlags]
     for (const { artifact, layer, stored } of storedArtifacts) {
       const files = stored.sources.map(source => path.resolve(deps.store.absolute(source.relPath)))
       flags.push(...(await evaluateRasterRules(definition, artifact.layerId, layer.bands.map(b => b.id), files)))
