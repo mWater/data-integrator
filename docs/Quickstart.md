@@ -67,6 +67,7 @@ The common ones:
 | `PORT` | `8080` | HTTP port |
 | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `LLM_BASE_URL`, `LLM_API_KEY`, `AGENT_MODEL` | (none) | seed the AI settings when the database has none (see AI provider below); ignored once Settings holds a provider |
 | `AGENT_EFFORT` | `medium` for the default model, else model default | reasoning effort for OpenRouter models: `none`, `minimal`, `low`, `medium`, `high`, `xhigh` |
+| `AGENT_RESPONSE_TIMEOUT_MIN` | `5` | minutes the server waits for the AI model to answer one request; raise it for a slow self-hosted model (see Choosing a model) |
 | `INTEGRATOR_SECRET_KEY` | (none) | 32-byte base64/hex key encrypting integration secrets and the AI provider key; `openssl rand -base64 32`. Needed once definitions declare secrets or an admin saves a hosted AI provider |
 | `RUNTIME_IMAGE_PYTHON` / `RUNTIME_IMAGE_NODE` | `localhost/integrator-runtime-{python,node}:dev` | runtime image overrides |
 
@@ -105,6 +106,15 @@ For a self-hosted model, use a custom endpoint: any OpenAI-compatible server
 works. The designer's work is long, tool-heavy sessions, so a model needs
 reliable tool calling and long-context recall; try one design session and
 check its cold run before relying on it.
+
+A model on modest hardware can take many minutes over one response. The
+server waits `AGENT_RESPONSE_TIMEOUT_MIN` minutes (default 5) for each
+response to start, and as long between parts of a response that arrives in
+pieces. When the time runs out, the session stops with a message naming the
+setting, and the request is not sent again. Set the variable in the server's
+environment (`/etc/data-integrator/env` on a host installed by
+`deploy/setup.sh`) and restart the server. An Explore answer or a design step
+is several responses, so it can take several times as long.
 
 ## Initialize and create the first user
 

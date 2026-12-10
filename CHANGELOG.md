@@ -7,6 +7,15 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- The time the server waits for the AI model is configurable. It waited five
+  minutes for each response, a limit built into its HTTP client, and then
+  asked again twice, so a self-hosted model on slow hardware was cut off
+  after doing the same work three times. The new
+  `AGENT_RESPONSE_TIMEOUT_MIN` environment variable sets the wait in minutes
+  (default 5, at most 1440). A request that runs out of time is no longer
+  sent again, and the session stops with a message that names the setting.
+  Requests that fail for other reasons are retried as before. No database
+  change.
 - A dashboard whose query fails is not saved, and one that fails later says
   so. The dashboard designer could store a query it had never run, and the
   platform saved the dashboard without running it either. Each query is now
