@@ -14,9 +14,13 @@ import { durationMs, RunFlag } from "./validation.js"
 import { listDashboards } from "./dashboards/service.js"
 import { listIntegrations } from "./integrations.js"
 import { listLibrary } from "./library.js"
+import { summarizeRunError } from "./runError.js"
 import { DEFAULT_SITE_TITLE, getSiteTitle } from "./settings.js"
 import { listSources } from "./sources.js"
 import { LocalizedString } from "@data-integrator/definitions"
+
+/** Longest error summary on a failure line; the run itself keeps the whole error. */
+const PROBLEM_ERROR_LENGTH = 300
 
 /** Rows each home panel shows before deferring to its section page. */
 const PANEL_LIMIT = 4
@@ -63,7 +67,7 @@ export interface HomeProblem {
   name: LocalizedString
   /** Terminal status of the failing run */
   status: string
-  /** Error recorded on the run, when there is one */
+  /** One-line summary of the error recorded on the run (runError.ts), when there is one */
   error: string | null
   /** When the run failed (ISO) */
   failedAt: string | null
@@ -222,7 +226,7 @@ async function listProblems(pool: pg.Pool): Promise<HomeProblem[]> {
     id: row.id,
     name: row.name ?? { _base: "en", en: row.id },
     status: row.status,
-    error: row.error,
+    error: row.error ? summarizeRunError(row.error, PROBLEM_ERROR_LENGTH) : null,
     failedAt: row.failed_at ? row.failed_at.toISOString() : null
   }))
 }
