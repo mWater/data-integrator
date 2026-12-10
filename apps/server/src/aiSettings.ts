@@ -4,6 +4,10 @@
  * running server holds one AiRuntime whose model is a stable handle the
  * agents keep; saving new settings swaps what the handle calls, so a change
  * applies without a restart.
+ *
+ * Model requests go through modelFetch, which waits for an answer as long as
+ * AGENT_RESPONSE_TIMEOUT_MIN allows. Node's own fetch gives up after five
+ * minutes, less than a self-hosted model on modest hardware can need.
  */
 
 import { createAnthropic } from "@ai-sdk/anthropic"
@@ -11,7 +15,8 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
 import { createOpenRouter } from "@openrouter/ai-sdk-provider"
 import { generateText, LanguageModel } from "ai"
 import pg from "pg"
-import { AgentEffort, AiProvider } from "./config.js"
+import { Agent, fetch as undiciFetch } from "undici"
+import { AgentTuning, AiProvider } from "./config.js"
 import { decryptSecret, encryptSecret } from "./secrets.js"
 import { getSetting, setSetting } from "./settings.js"
 
@@ -64,14 +69,65 @@ export interface AiSettingsView {
   defaults: typeof DEFAULT_MODELS
 }
 
+/**
+ * The model did not answer within the response time limit. Named
+ * TimeoutError because the AI SDK does not retry errors of that name: asking
+ * a model that is still working the same question again only adds to its
+ * queue.
+ */
+export class ModelTimeoutError extends Error {
+  /** Creates the error for a limit given in minutes. */
+  constructor(minutes: number) {
+    super(
+      `The AI model did not answer within ${minutes} minute${minutes === 1 ? "" : "s"}. ` +
+        "If the model is slow and not stopped, an administrator can raise AGENT_RESPONSE_TIMEOUT_MIN on the server."
+    )
+    this.name = "TimeoutError"
+  }
+}
+
+/** One connection pool per time limit, shared by every model built with it. */
+const dispatchers = new Map<number, Agent>()
+
+/**
+ * fetch for model requests that waits up to the given minutes for the
+ * response to start, and as long between parts of it once it has. It uses
+ * undici's fetch with undici's own pool, because the limits of the fetch
+ * built into Node cannot be changed.
+ */
+export function modelFetch(responseTimeoutMin: number): typeof fetch {
+  let dispatcher = dispatchers.get(responseTimeoutMin)
+  if (!dispatcher) {
+    const timeoutMs = Math.round(responseTimeoutMin * 60_000)
+    dispatcher = new Agent({ headersTimeout: timeoutMs, bodyTimeout: timeoutMs })
+    dispatchers.set(responseTimeoutMin, dispatcher)
+  }
+  const send = async (
+    input: Parameters<typeof undiciFetch>[0],
+    init?: Parameters<typeof undiciFetch>[1]
+  ): Promise<Awaited<ReturnType<typeof undiciFetch>>> => {
+    try {
+      return await undiciFetch(input, { ...init, dispatcher })
+    } catch (err) {
+      const code = (err as { cause?: { code?: string } } | null)?.cause?.code
+      if (code === "UND_ERR_HEADERS_TIMEOUT") throw new ModelTimeoutError(responseTimeoutMin)
+      throw err
+    }
+  }
+  return send as unknown as typeof fetch
+}
+
 /** Builds the language model for a configuration. */
-export function buildModel(config: AiConfig, effort: AgentEffort | null): LanguageModel {
+export function buildModel(config: AiConfig, tuning: AgentTuning): LanguageModel {
+  const { effort } = tuning
+  const fetch = modelFetch(tuning.responseTimeoutMin)
   if (config.provider === "custom") {
     // Self-hosted or third-party endpoint (vLLM, Ollama, LiteLLM…). No
     // effort/caching knobs: those vary by server.
     const provider = createOpenAICompatible({
       name: "custom",
       baseURL: config.baseUrl!,
+      fetch,
       ...(config.apiKey ? { apiKey: config.apiKey } : {})
     })
     return provider(config.model!)
@@ -89,9 +145,9 @@ export function buildModel(config: AiConfig, effort: AgentEffort | null): Langua
         : {}),
       ...(resolvedEffort ? { reasoning: { effort: resolvedEffort } } : {})
     }
-    return createOpenRouter({ apiKey: config.apiKey! })(modelId, settings)
+    return createOpenRouter({ apiKey: config.apiKey!, fetch })(modelId, settings)
   }
-  return createAnthropic({ apiKey: config.apiKey! })(config.model ?? DEFAULT_MODELS.anthropic)
+  return createAnthropic({ apiKey: config.apiKey!, fetch })(config.model ?? DEFAULT_MODELS.anthropic)
 }
 
 /** Effective model id for display: the saved one or the provider default. */
@@ -200,7 +256,7 @@ export function aiConfigFromEnv(env: NodeJS.ProcessEnv): AiConfig | null {
 export class AiRuntime {
   private config: AiConfig | null = null
   private inner: LanguageModel | null = null
-  private readonly effort: AgentEffort | null
+  private readonly tuning: AgentTuning
 
   /**
    * Stable model handle for agents: every property read goes to the current
@@ -210,8 +266,8 @@ export class AiRuntime {
   readonly model: LanguageModel
 
   /** Creates a runtime with AI off; apply() sets the provider. */
-  constructor(effort: AgentEffort | null) {
-    this.effort = effort
+  constructor(tuning: AgentTuning) {
+    this.tuning = tuning
     this.model = new Proxy({}, {
       get: (_target, property) => {
         const inner = this.inner
@@ -225,7 +281,7 @@ export class AiRuntime {
   /** Switches to a configuration; null turns AI off. */
   apply(config: AiConfig | null): void {
     this.config = config
-    this.inner = config ? buildModel(config, this.effort) : null
+    this.inner = config ? buildModel(config, this.tuning) : null
   }
 
   /** True when a provider is configured. */
@@ -256,11 +312,11 @@ export class AiRuntime {
   static async load(
     pool: pg.Pool,
     secretKey: Buffer | null,
-    effort: AgentEffort | null,
+    tuning: AgentTuning,
     env: NodeJS.ProcessEnv = process.env,
     log: (message: string) => void = console.log
   ): Promise<AiRuntime> {
-    const runtime = new AiRuntime(effort)
+    const runtime = new AiRuntime(tuning)
     const fromEnv = aiConfigFromEnv(env)
     let config: AiConfig | null
     try {

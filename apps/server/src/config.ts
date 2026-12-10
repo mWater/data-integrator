@@ -16,6 +16,20 @@ import { DEFAULT_RENDER_CONCURRENCY } from "./tiles.js"
 export const AGENT_EFFORTS = ["xhigh", "high", "medium", "low", "minimal", "none"] as const
 export type AgentEffort = (typeof AGENT_EFFORTS)[number]
 
+/** Model tuning from the environment; the provider, key and model are set in Settings (aiSettings.ts). */
+export interface AgentTuning {
+  /** AGENT_EFFORT; null uses the model default */
+  effort: AgentEffort | null
+  /** AGENT_RESPONSE_TIMEOUT_MIN: minutes the server waits for the model to answer one request */
+  responseTimeoutMin: number
+}
+
+/** Tuning in force when the environment sets none. Five minutes is what Node's fetch allows on its own. */
+export const DEFAULT_AGENT_TUNING: AgentTuning = { effort: null, responseTimeoutMin: 5 }
+
+/** Longest AGENT_RESPONSE_TIMEOUT_MIN accepted: one day. */
+const RESPONSE_TIMEOUT_MAX_MIN = 1440
+
 /** Validated server configuration; see .env.example for the variable docs. */
 export interface AppConfig {
   /** DATABASE_URL (required) */
@@ -65,11 +79,8 @@ export interface AppConfig {
   }
   /** JOB_BLOCKED_ADDRESSES: addresses or CIDRs jobs may not reach, beyond the private ranges always blocked */
   jobBlockedAddresses: string[]
-  /** Agent tuning; the provider, key and model are set in Settings (aiSettings.ts) */
-  agent: {
-    /** AGENT_EFFORT; null uses the model default */
-    effort: AgentEffort | null
-  }
+  /** AGENT_EFFORT and AGENT_RESPONSE_TIMEOUT_MIN */
+  agent: AgentTuning
   /** Basemap proxy upstream; upstream null disables the proxy */
   basemap: { upstream: string | null; styleLight: string; styleDark: string }
 }
@@ -165,6 +176,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     problems.push(`AGENT_EFFORT must be one of ${AGENT_EFFORTS.join(", ")}, got "${effortRaw}"`)
   }
 
+  const responseTimeoutRaw = env.AGENT_RESPONSE_TIMEOUT_MIN ?? String(DEFAULT_AGENT_TUNING.responseTimeoutMin)
+  const responseTimeoutMin = Number(responseTimeoutRaw)
+  if (!Number.isInteger(responseTimeoutMin) || responseTimeoutMin < 1 || responseTimeoutMin > RESPONSE_TIMEOUT_MAX_MIN) {
+    problems.push(
+      `AGENT_RESPONSE_TIMEOUT_MIN must be a whole number of minutes from 1 to ${RESPONSE_TIMEOUT_MAX_MIN}, got "${responseTimeoutRaw}"`
+    )
+  }
+
   const viteDevUrl = env.VITE_DEV_URL?.trim().replace(/\/+$/, "") || null
   if (viteDevUrl && !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(viteDevUrl)) {
     problems.push(`VITE_DEV_URL must be a local http(s) origin, got "${viteDevUrl}"`)
@@ -202,7 +221,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       node: env.RUNTIME_IMAGE_NODE ?? "localhost/integrator-runtime-node:dev"
     },
     agent: {
-      effort: (effortRaw as AgentEffort | undefined) ?? null
+      effort: (effortRaw as AgentEffort | undefined) ?? null,
+      responseTimeoutMin
     },
     basemap: {
       upstream: basemapDisabled ? null : basemapRaw.replace(/\/+$/, ""),

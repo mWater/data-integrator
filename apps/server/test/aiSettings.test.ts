@@ -12,6 +12,7 @@ import { acknowledgeAi, createApiToken, createUser, getAiAcknowledged } from "..
 import { createApiServer } from "../src/server.js"
 import { AgentService } from "../src/agent/service.js"
 import { AI_KEY, AiConfig, AiRuntime, loadAiConfig, parseAiConfig, saveAiConfig } from "../src/aiSettings.js"
+import { DEFAULT_AGENT_TUNING } from "../src/config.js"
 import { getSetting } from "../src/settings.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
@@ -77,7 +78,7 @@ before(async () => {
   editorId = editor.id
   editorBearer = await createApiToken(pool, editor.id, "editor-token")
 
-  ai = new AiRuntime(null)
+  ai = new AiRuntime(DEFAULT_AGENT_TUNING)
   const assistant = AgentService.forAssistant(pool, { pool, model: ai.model })
   server = createApiServer(
     pool,
@@ -134,13 +135,13 @@ test("saveAiConfig: the key is stored encrypted and reads back", async () => {
 test("AiRuntime.load seeds Settings from the environment once", async () => {
   const logs: string[] = []
   const env = { OPENROUTER_API_KEY: "sk-or-from-env", AGENT_MODEL: "anthropic/claude-opus-5.5" }
-  const first = await AiRuntime.load(pool, key, null, env, m => logs.push(m))
+  const first = await AiRuntime.load(pool, key, DEFAULT_AGENT_TUNING, env, m => logs.push(m))
   assert.equal(first.provider, "openrouter")
   assert.equal(first.modelId, "anthropic/claude-opus-5.5")
   assert.equal((await loadAiConfig(pool, key))?.apiKey, "sk-or-from-env")
   // Settings win from then on; the environment is reported as ignored
   await saveAiConfig(pool, key, { provider: "anthropic", model: null, baseUrl: null, apiKey: "sk-ant" })
-  const second = await AiRuntime.load(pool, key, null, env, m => logs.push(m))
+  const second = await AiRuntime.load(pool, key, DEFAULT_AGENT_TUNING, env, m => logs.push(m))
   assert.equal(second.provider, "anthropic")
   assert.ok(logs.some(m => m.includes("ignored")))
   await saveAiConfig(pool, null, null)

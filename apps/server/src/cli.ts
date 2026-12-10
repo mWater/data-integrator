@@ -380,7 +380,7 @@ async function main(): Promise<number> {
       }
       case "agent": {
         const target = process.argv[3]
-        const ai = await AiRuntime.load(pool, config.secretKey, config.agent.effort)
+        const ai = await AiRuntime.load(pool, config.secretKey, config.agent)
         if (!ai.configured()) {
           console.error("No AI provider is configured; an admin sets one in Settings, AI")
           return 1
@@ -539,7 +539,7 @@ async function main(): Promise<number> {
         // ceiling, so subset deployments find their languages present and
         // update detection stays quiet (canonical identity ignores
         // translations anyway). Rewrites each definition.json in place.
-        const ai = await AiRuntime.load(pool, config.secretKey, config.agent.effort)
+        const ai = await AiRuntime.load(pool, config.secretKey, config.agent)
         if (!ai.configured()) {
           console.error("No AI provider is configured; an admin sets one in Settings, AI")
           return 1
@@ -576,7 +576,7 @@ async function main(): Promise<number> {
         })
         // The agents always exist and call through the runtime's model handle,
         // so an admin can switch the provider in Settings without a restart
-        const ai = await AiRuntime.load(pool, config.secretKey, config.agent.effort)
+        const ai = await AiRuntime.load(pool, config.secretKey, config.agent)
         const model = ai.model
         const libraryPath = config.libraryPath
         const agent = AgentService.forDesigner(pool, { ...deps, model, skillsDir: skillsDir(libraryPath), libraryPath })

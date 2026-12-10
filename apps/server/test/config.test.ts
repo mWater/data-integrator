@@ -13,6 +13,7 @@ test("loadConfig: minimal valid environment applies defaults", () => {
   assert.equal(config.rasterStorePath, "./raster-store")
   assert.equal(config.secretKey, null)
   assert.equal(config.agent.effort, null)
+  assert.equal(config.agent.responseTimeoutMin, 5)
   assert.equal(config.viteDevUrl, null)
   assert.ok(config.basemap.upstream)
   assert.ok(config.jobMax.cpus >= 1)
@@ -34,6 +35,13 @@ test("loadConfig: reports every problem at once", () => {
       err.message.includes("PORT") &&
       err.message.includes("AGENT_EFFORT")
   )
+})
+
+test("loadConfig: AGENT_RESPONSE_TIMEOUT_MIN is whole minutes, one to a day", () => {
+  assert.equal(loadConfig({ DATABASE_URL: DB, AGENT_RESPONSE_TIMEOUT_MIN: "45" }).agent.responseTimeoutMin, 45)
+  for (const bad of ["0", "-5", "2.5", "1441", "soon"]) {
+    assert.throws(() => loadConfig({ DATABASE_URL: DB, AGENT_RESPONSE_TIMEOUT_MIN: bad }), /AGENT_RESPONSE_TIMEOUT_MIN/)
+  }
 })
 
 test("loadConfig: rejects non-postgres DATABASE_URL", () => {

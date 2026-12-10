@@ -83,7 +83,7 @@ import {
   setPassword,
   verifyPassword
 } from "./auth.js"
-import { AiProvider } from "./config.js"
+import { AiProvider, DEFAULT_AGENT_TUNING } from "./config.js"
 import { LanguageModel } from "ai"
 import { parseItemQuery, STAC_CONFORMANCE, stacCollection, stacCollections, stacItem, stacItems, stacLanding } from "./stac.js"
 import { aiUsageToday, getAiLimits, parseAiLimits, saveAiLimits } from "./aiLimits.js"
@@ -634,7 +634,7 @@ async function route(
         return
       }
       try {
-        await testModel(buildModel(next, null))
+        await testModel(buildModel(next, DEFAULT_AGENT_TUNING))
       } catch (err) {
         json(res, 400, { error: `The provider did not answer: ${err instanceof Error ? err.message : String(err)}`, code: "ai_test_failed" })
         return
