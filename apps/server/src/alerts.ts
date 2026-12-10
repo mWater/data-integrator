@@ -21,6 +21,7 @@
 import pg from "pg"
 import { LocalizedString } from "@data-integrator/definitions"
 import { DEFAULT_SITE_TITLE, getSetting, getSiteTitle, setSetting } from "./settings.js"
+import { summarizeRunError } from "./runError.js"
 import { durationMs } from "./validation.js"
 
 /** Settings key for the condition last reported per integration id. */
@@ -89,8 +90,7 @@ export async function listIntegrationHealth(pool: pg.Pool, now: Date = new Date(
   return result.rows.map(row => {
     const health: IntegrationHealth = { id: row.id, name: baseText(row.name, row.id), condition: null, detail: "" }
     if (row.status === "failed" || row.status === "timeout") {
-      const error = String(row.error ?? "").replace(/\s+/g, " ").trim()
-      const quoted = error.length > MAX_ERROR_LENGTH ? `${error.slice(0, MAX_ERROR_LENGTH)}…` : error
+      const quoted = summarizeRunError(row.error, MAX_ERROR_LENGTH)
       health.condition = "failing"
       health.detail = row.status === "timeout" ? "timed out" : quoted ? `failed: ${quoted}` : "failed"
       return health

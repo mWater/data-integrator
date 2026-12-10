@@ -7360,6 +7360,24 @@
       "es": "Un remitente que pueda definir una cabecera puede mantener el token fuera de la URL enviando las solicitudes a esta dirección con esta cabecera:",
       "mg": "Ny mpandefa afaka mametraka lohateny (header) dia afaka tsy mampiditra ny token ao amin’ny URL, amin’ny fandefasana any amin’ity adiresy ity miaraka amin’ity lohateny ity:",
       "sw": "Mtumaji anayeweza kuweka kichwa (header) anaweza kuepuka kuweka tokeni ndani ya URL kwa kutuma kwenye anwani hii pamoja na kichwa hiki:"
+    },
+    {
+      "_base": "en",
+      "en": "{0} more integration needs attention",
+      "fr": "{0} autre intégration requiert votre attention",
+      "pt": "Mais {0} integração precisa de atenção",
+      "es": "Hay {0} integración más que requiere atención",
+      "mg": "Fampidirana {0} hafa no mila jerena",
+      "sw": "Muunganisho {0} zaidi unahitaji kuangaliwa"
+    },
+    {
+      "_base": "en",
+      "en": "{0} more integrations need attention",
+      "fr": "{0} autres intégrations requièrent votre attention",
+      "pt": "Mais {0} integrações precisam de atenção",
+      "es": "Hay {0} integraciones más que requieren atención",
+      "mg": "Fampidirana {0} hafa no mila jerena",
+      "sw": "Miunganisho {0} zaidi inahitaji kuangaliwa"
     }
   ],
   "unused": []

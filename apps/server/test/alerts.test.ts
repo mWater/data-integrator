@@ -13,6 +13,7 @@ import pg from "pg"
 import { IntegrationDefinition } from "@data-integrator/definitions"
 import { migrate } from "../src/migrations.js"
 import { installIntegration } from "../src/install.js"
+import { getIntegration } from "../src/integrations.js"
 import { alertBody, listIntegrationHealth, postAlert, sendTestAlert, sweepAlerts } from "../src/alerts.js"
 import { startTestDb, TestDb } from "./helpers/pg.js"
 
@@ -85,7 +86,7 @@ test("a change of condition is reported once, and so is the recovery", async () 
   assert.deepEqual(hook.sent, [])
 
   // Wells fails; a run queued after the failure decides nothing
-  await finishedRun("al_wells", "failed", "2026-12-02T03:00:00Z", "503 Service Unavailable\n  from wells.example.org")
+  await finishedRun("al_wells", "failed", "2026-12-02T03:00:00Z", "503 Service Unavailable   from wells.example.org")
   await pool.query(
     `INSERT INTO app.runs (integration_id, trigger, status, scheduled_at) VALUES ('al_wells', 'cron', 'queued', '2026-12-02T03:30:00Z')`
   )
@@ -116,6 +117,30 @@ test("a change of condition is reported once, and so is the recovery", async () 
   assert.equal(await sweepAlerts(pool, URL, hook.send, at("2026-12-03T04:02:00Z")), 1)
   assert.equal(hook.sent[2], 'mWater Data Integrator:\n- "Rainfall" (al_rain) has recovered')
   assert.equal(await sweepAlerts(pool, URL, hook.send, at("2026-12-03T04:03:00Z")), 0)
+})
+
+test("a crashed job is reported by its exception, not by the top of its stack trace", async () => {
+  const hook = recorder()
+  const traceback = [
+    "exit code 1",
+    "Traceback (most recent call last):",
+    '  File "/harness/harness.py", line 118, in <module>',
+    "    sys.exit(main())",
+    '  File "/tmp/_integration.py", line 5, in run',
+    '    raise RuntimeError("the gauge source answered 503")',
+    "RuntimeError: the gauge source answered 503"
+  ].join("\n")
+  await finishedRun("al_wells", "failed", "2026-12-03T12:00:00Z", traceback)
+  assert.equal(await sweepAlerts(pool, URL, hook.send, new Date("2026-12-03T12:01:00Z")), 1)
+  assert.equal(
+    hook.sent[0],
+    'mWater Data Integrator:\n- "Wells" (al_wells) failed: exit code 1: RuntimeError: the gauge source answered 503'
+  )
+  const run = (await getIntegration(pool, "al_wells"))!.runs[0]
+  assert.equal(run.errorSummary, "exit code 1: RuntimeError: the gauge source answered 503")
+  assert.equal(run.error, traceback)
+  await finishedRun("al_wells", "succeeded", "2026-12-03T13:00:00Z")
+  assert.equal(await sweepAlerts(pool, URL, hook.send, new Date("2026-12-03T13:01:00Z")), 1)
 })
 
 test("a paused integration is forgotten without a message, and the site title heads the message", async () => {

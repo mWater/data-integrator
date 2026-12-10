@@ -340,7 +340,7 @@ export function IntegrationView({ integrationId, canDesign, isAdmin }: Integrati
                   </td>
                   <td className="dim">
                     {run.error
-                      ? run.error.slice(0, 120)
+                      ? <span title={run.error}>{run.errorSummary ?? run.error}</span>
                       : run.stats
                         ? runStatsText(run.stats)
                         : ""}

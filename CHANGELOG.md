@@ -7,6 +7,20 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- The home page no longer hides integrations that need attention. Its lists
+  of flagged or overdue integrations, and of integrations waiting for
+  credentials, showed two lines and dropped the rest without saying so. Each
+  now ends with a count of the ones not shown, as the list of failing
+  integrations already did, in all six languages.
+- A failed run is described by what went wrong. When a job crashed, the home
+  page's failure line showed the start of its error, which is the top of a
+  stack trace, and the alert message would have cut the error off before
+  the part that matters. Both now give one line: how the job ended and the
+  exception it raised, for example `exit code 1: RuntimeError: the source
+  answered 503`. An integration's run history shows the same line in place
+  of the first 120 characters of the error, with the whole error on hover;
+  the API's run list carries it as `errorSummary`. The run itself keeps the
+  whole error. No database change.
 - The server can tell operators when an integration needs attention. With
   the new `ALERT_WEBHOOK_URL` environment variable set to an incoming
   webhook, it posts a message when an integration starts failing, when one
