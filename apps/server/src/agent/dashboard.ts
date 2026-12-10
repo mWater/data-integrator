@@ -3,7 +3,7 @@ import { LanguageModel, ToolSet, tool } from "ai"
 import { z } from "zod"
 import { AgentEventListener, AgentImplementation, ToolOutcome } from "./types.js"
 import { buildDashboard } from "../dashboards/build.js"
-import { DashboardQuery, executeStoredQuery, validateQueries } from "../dashboards/queries.js"
+import { checkStoredQueries, DashboardQuery, executeStoredQuery, validateQueries } from "../dashboards/queries.js"
 import { saveDashboard } from "../dashboards/service.js"
 import { searchLibrary } from "./libraryTool.js"
 import { describeSchema, RASTER_SQL_GUIDE } from "./shared.js"
@@ -170,7 +170,10 @@ One TypeScript React file. Default export is the root component, receiving
   server-rendered with those exact colors, so invented colors mismatch the
   map), and colorBy scales legend themselves (categorical values as swatch
   rows, ramps as a labeled gradient). legend={false} hides it.
-- useQuery(name, params?) -> {data, loading, error}: executes a stored query.
+- useQuery(name, params?) -> {data, loading, error}: executes a stored query. data is
+  null until the first fetch succeeds and stays null when it fails: always render
+  the Page and its title, and show a placeholder where data is null. The kit puts
+  a notice naming each failed query above the dashboard, so do not repeat it.
 - useMeta() -> {tables: {tableId: lastUpdatedIso}}: freshness for "data as of".
 - useLayers() -> [{id, name, temporality, snapshots: [{id, observedAt, observedEnd}]}]:
   the dashboard's declared raster layers (set_layers) with each layer's snapshot
@@ -217,7 +220,10 @@ none at all.
 2. Propose the dashboard plan in plain text (sections, charts, filters) and confirm
    with ask_user before building, unless the request already pins it down.
 3. set_queries for the data; set_layers for any raster catalog layers the maps
-   draw; write_source for the React file. Every write_source /
+   draw; write_source for the React file. set_queries runs every query once with
+   all its params null and stores none of them if one fails, so each query must
+   run within the timeout and row cap with no filter set; saving runs them again
+   and refuses a dashboard with a failing query. Every write_source /
    edit_source rebuilds automatically and returns compile/typecheck errors - fix them
    before moving on. The user sees a live preview beside the chat after each
    successful build; they may report runtime errors from it.
@@ -310,7 +316,7 @@ export class DashboardImplementation implements AgentImplementation<DashboardAge
       }),
       set_queries: tool({
         description:
-          "Replace the stored query list. Each query's SQL binds its params positionally ($1 = params[0]).",
+          "Replace the stored query list. Each query's SQL binds its params positionally ($1 = params[0]). Every query is run once with all its params null; if one fails, nothing is stored and the errors are returned.",
         inputSchema: z.object({
           queries: z
             .array(
@@ -402,7 +408,7 @@ export class DashboardImplementation implements AgentImplementation<DashboardAge
       case "edit_source":
         return markDirty(await this.editSource(state, String(args.oldString ?? ""), String(args.newString ?? "")))
       case "set_queries":
-        return markDirty(this.setQueries(state, args.queries as DashboardQuery[]))
+        return markDirty(await this.setQueries(state, args.queries as DashboardQuery[]))
       case "set_layers":
         return markDirty(await this.setLayers(state, args.layers as string[]))
       case "search_library": {
@@ -457,11 +463,17 @@ export class DashboardImplementation implements AgentImplementation<DashboardAge
     return { result: `Built OK (rev ${rev}). The preview has reloaded.`, state: next }
   }
 
-  /** Replaces the stored query list after shape validation. */
-  private setQueries(state: DashboardAgentState, queries: DashboardQuery[]): ToolOutcome<DashboardAgentState> {
+  /**
+   * Replaces the stored query list after shape validation and one run of
+   * each query. A failing query keeps the whole list out of the draft, so the
+   * preview and a later save never meet SQL the agent has not seen run.
+   */
+  private async setQueries(state: DashboardAgentState, queries: DashboardQuery[]): Promise<ToolOutcome<DashboardAgentState>> {
     if (!Array.isArray(queries)) return { result: "queries must be an array" }
     const errors = validateQueries(queries)
     if (errors.length > 0) return { result: `Invalid queries:\n${errors.join("\n")}` }
+    const failures = await checkStoredQueries(this.deps.pool, queries)
+    if (failures.length > 0) return { result: `Queries not stored; fix these and call set_queries again:\n${failures.join("\n")}` }
     return { result: `Stored ${queries.length} quer${queries.length === 1 ? "y" : "ies"}.`, state: { ...state, queries } }
   }
 
@@ -567,7 +579,7 @@ export async function saveDashboardSession(
     layers: state.layers,
     createdBy: savedBy
   })
-  if (!saved.ok) return { ok: false, error: saved.errors.join("\n") }
+  if (!saved.ok) return { ok: false, error: `Not saved. Ask the agent to fix this, then save again: ${saved.errors.join("; ")}` }
   const next: DashboardAgentState = { ...state, dashboardId: id, name, saved: { version: saved.version! }, dirty: false }
   await pool.query(
     "UPDATE app.agent_sessions SET client_state = $2, updated_at = now() WHERE id = $1",

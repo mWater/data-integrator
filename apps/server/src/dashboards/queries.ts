@@ -17,6 +17,9 @@ const DEFAULT_MAX_ROWS = 5000
 /** Statement timeout for stored-query execution. */
 const TIMEOUT = "15s"
 
+/** Queries run at once when a set is checked; each holds a connection for at most the statement timeout. */
+const CHECK_CONCURRENCY = 4
+
 /** Hard cap on one encoded vector tile; oversized tiles mean missing LOD. */
 const MAX_TILE_BYTES = 2 * 1024 * 1024
 
@@ -171,7 +174,11 @@ export async function executeStoredQuery(
   query: DashboardQuery,
   values: Record<string, unknown>
 ): Promise<Record<string, unknown>[]> {
-  const bound = query.params.map((spec) => coerceParam(spec, values[spec.name]))
+  return runRowQuery(pool, query, query.params.map((spec) => coerceParam(spec, values[spec.name])))
+}
+
+/** Runs a row query with already-bound parameter values under its row cap. */
+async function runRowQuery(pool: pg.Pool, query: DashboardQuery, bound: unknown[]): Promise<Record<string, unknown>[]> {
   const cap = Math.min(query.maxRows ?? DEFAULT_MAX_ROWS, MAX_ROWS)
   const sql = query.sql.trim().replace(/;+\s*$/, "")
 
@@ -179,6 +186,44 @@ export async function executeStoredQuery(
   if (result.rows.length > cap)
     throw new Error(`query ${query.name} exceeds ${cap} rows; aggregate or add a filter`)
   return result.rows
+}
+
+/**
+ * Runs each query of a shape-valid list once and returns one message per
+ * query that fails (empty = all ran). A row query runs as it does for a
+ * viewer who has set no filter: every parameter null, under the statement
+ * timeout and its row cap. A tile query is planned without fetching rows,
+ * since which tiles a map asks for depends on its view; that still finds
+ * bad SQL, unknown tables and columns, and a missing "geom".
+ *
+ * A query that is wrong whatever its parameters fails here, and so does one
+ * whose unfiltered state is too slow or too large to show.
+ */
+export async function checkStoredQueries(pool: pg.Pool, queries: DashboardQuery[]): Promise<string[]> {
+  const failures: (string | null)[] = queries.map(() => null)
+  let next = 0
+  const worker = async (): Promise<void> => {
+    for (let index = next++; index < queries.length; index = next++) {
+      const query = queries[index]
+      try {
+        if (query.tile === true) {
+          const sql = query.sql.trim().replace(/;+\s*$/, "")
+          const bound = query.params.map((spec) => (spec.name === ZOOM_PARAM ? 0 : null))
+          await runAsSqlEngine(pool, `SELECT geom FROM (${sql}) _q LIMIT 0`, bound)
+        } else {
+          await runRowQuery(pool, query, query.params.map(() => null))
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        if (query.tile !== true) failures[index] = `query ${query.name} fails when run with no filter set: ${message}`
+        else if (/column .*geom.* does not exist/i.test(message))
+          failures[index] = `tile query ${query.name} must select a geometry column named "geom"`
+        else failures[index] = `tile query ${query.name} fails: ${message}`
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CHECK_CONCURRENCY, queries.length) }, worker))
+  return failures.filter((failure): failure is string => failure !== null)
 }
 
 /**

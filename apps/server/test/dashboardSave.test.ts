@@ -9,6 +9,7 @@ import { LanguageModel } from "ai"
 import { migrate } from "../src/migrations.js"
 import { DashboardAgentState, DashboardImplementation, saveDashboardSession } from "../src/agent/dashboard.js"
 import { AgentService } from "../src/agent/service.js"
+import { checkStoredQueries, DashboardQuery } from "../src/dashboards/queries.js"
 import { listDashboards, renameDashboard } from "../src/dashboards/service.js"
 import { startTestDb, TestDb } from "./helpers/pg.js"
 
@@ -22,6 +23,20 @@ let db: TestDb
 let pool: pg.Pool
 
 const SOURCE = "export default function Dashboard() { return null }"
+
+/** A query that runs, with the optional-filter idiom dashboards use. */
+const GOOD: DashboardQuery = {
+  name: "by_name",
+  sql: "SELECT name, level FROM dq_sites WHERE ($1::text IS NULL OR name = $1) ORDER BY name",
+  params: [{ name: "site", type: "text" }]
+}
+
+/** A join that names a column the table does not have. */
+const BAD: DashboardQuery = {
+  name: "combined",
+  sql: "SELECT s.name, r.rain_mm FROM dq_sites s JOIN dq_sites r USING (name)",
+  params: []
+}
 
 /** A built, never-saved draft with the agent's proposal, as ready_to_save leaves it. */
 function draft(overrides: Partial<DashboardAgentState> = {}): DashboardAgentState {
@@ -58,6 +73,13 @@ before(async () => {
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url, max: 5 })
   await migrate(pool, MIGRATIONS_DIR)
+  await pool.query("CREATE TABLE data.dq_sites (name text, level double precision, geom geometry(Point, 4326))")
+  await pool.query(
+    `INSERT INTO data.dq_sites VALUES
+       ('well_a', 4.2, ST_SetSRID(ST_MakePoint(47.1, -19.2), 4326)),
+       ('well_b', 7.9, ST_SetSRID(ST_MakePoint(45.5, -20.1), 4326)),
+       ('spring_c', 1.3, NULL)`
+  )
 }, { timeout: 120_000 })
 
 after(async () => {
@@ -117,6 +139,77 @@ test("a draft whose latest build failed cannot be saved", { skip: !AVAILABLE }, 
   assert.equal(result.ok, false)
   assert.match(result.ok ? "" : result.error, /latest build has errors/)
   assert.equal((await pool.query("SELECT 1 FROM app.dashboards WHERE id = 'broken'")).rows.length, 0)
+})
+
+test("checkStoredQueries runs each query with no filter set and names the ones that fail", { skip: !AVAILABLE }, async () => {
+  const required: DashboardQuery = {
+    name: "one_site",
+    sql: "SELECT level FROM dq_sites WHERE name = $1",
+    params: [{ name: "site", type: "text", required: true }]
+  }
+  const tiles: DashboardQuery = {
+    name: "site_tiles",
+    sql: "SELECT geom, name FROM dq_sites WHERE $1 >= 0",
+    params: [{ name: "zoom", type: "integer" }],
+    tile: true
+  }
+  assert.deepEqual(await checkStoredQueries(pool, []), [])
+  assert.deepEqual(await checkStoredQueries(pool, [GOOD, required, tiles]), [])
+
+  const failures = await checkStoredQueries(pool, [
+    GOOD,
+    BAD,
+    required,
+    { name: "every_row", sql: "SELECT name FROM dq_sites", params: [], maxRows: 2 },
+    tiles,
+    { name: "no_geom", sql: "SELECT name FROM dq_sites", params: [], tile: true },
+    { name: "bad_tiles", sql: "SELECT geom FROM dq_nowhere", params: [], tile: true },
+    { name: "untyped", sql: "SELECT name FROM dq_sites WHERE $1 IS NULL", params: [{ name: "site", type: "text" }] }
+  ])
+  assert.deepEqual(failures, [
+    'query combined fails when run with no filter set: column r.rain_mm does not exist',
+    "query every_row fails when run with no filter set: query every_row exceeds 2 rows; aggregate or add a filter",
+    'tile query no_geom must select a geometry column named "geom"',
+    'tile query bad_tiles fails: relation "dq_nowhere" does not exist',
+    "query untyped fails when run with no filter set: could not determine data type of parameter $1"
+  ])
+})
+
+test("a draft with a query that fails cannot be saved", { skip: !AVAILABLE }, async () => {
+  const id = await session(draft({ queries: [GOOD, BAD], proposed: { id: "cunene", name: "Cunene" } }))
+  const refused = await saveDashboardSession(pool, id, {})
+  assert.equal(refused.ok, false)
+  assert.equal(
+    refused.ok ? "" : refused.error,
+    "Not saved. Ask the agent to fix this, then save again: " +
+      "query combined fails when run with no filter set: column r.rain_mm does not exist"
+  )
+  assert.equal((await pool.query("SELECT 1 FROM app.dashboards WHERE id = 'cunene'")).rows.length, 0, "nothing stored")
+  assert.equal((await stateOf(id)).saved, null)
+
+  // With the query corrected the same draft saves
+  await pool.query("UPDATE app.agent_sessions SET client_state = $2 WHERE id = $1", [
+    id,
+    JSON.stringify(draft({ queries: [GOOD], proposed: { id: "cunene", name: "Cunene" } }))
+  ])
+  const saved = await saveDashboardSession(pool, id, {})
+  assert.ok(saved.ok, saved.ok ? "" : saved.error)
+})
+
+test("set_queries stores no query when one of them fails", { skip: !AVAILABLE }, async () => {
+  const agent = new DashboardImplementation({ pool, model: {} as LanguageModel })
+  const noEvents = () => {}
+  const rejected = await agent.execute("set_queries", { queries: [GOOD, BAD] }, draft({ dirty: false }), noEvents, "s")
+  assert.equal(
+    rejected.result,
+    "Queries not stored; fix these and call set_queries again:\n" +
+      "query combined fails when run with no filter set: column r.rain_mm does not exist"
+  )
+  assert.equal(rejected.state, undefined, "the draft is unchanged")
+
+  const stored = await agent.execute("set_queries", { queries: [GOOD] }, draft({ dirty: false }), noEvents, "s")
+  assert.equal(stored.result, "Stored 1 query.")
+  assert.deepEqual(stored.state?.queries, [GOOD])
 })
 
 test("renaming a dashboard moves open sessions with it, so their next save follows", { skip: !AVAILABLE }, async () => {

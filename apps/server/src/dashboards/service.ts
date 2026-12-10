@@ -6,7 +6,7 @@
 import pg from "pg"
 import { AuthUser } from "../auth.js"
 import { buildDashboard, KIT_VERSION } from "./build.js"
-import { DashboardQuery, executeStoredQuery, executeTileQuery, validateQueries } from "./queries.js"
+import { checkStoredQueries, DashboardQuery, executeStoredQuery, executeTileQuery, validateQueries } from "./queries.js"
 
 /** Dashboard ids are natural keys, library-syncable like integrations. */
 const ID_PATTERN = /^[a-z][a-z0-9_-]*$/
@@ -189,7 +189,11 @@ export interface SaveDashboardResult {
   errors: string[]
 }
 
-/** Validates, builds, and stores a new dashboard version atomically. */
+/**
+ * Validates, builds, and stores a new dashboard version atomically. Every
+ * query is run first (checkStoredQueries), and a version with a query that
+ * fails is not stored: a viewer would open it to an error.
+ */
 export async function saveDashboard(pool: pg.Pool, input: SaveDashboardInput): Promise<SaveDashboardResult> {
   const errors: string[] = []
   if (!ID_PATTERN.test(input.id)) errors.push(`dashboard id must match ${ID_PATTERN}`)
@@ -208,6 +212,9 @@ export async function saveDashboard(pool: pg.Pool, input: SaveDashboardInput): P
   }
   if (typeof input.source !== "string" || input.source.trim() === "") errors.push("source is required")
   if (errors.length > 0) return { ok: false, errors }
+
+  const failures = await checkStoredQueries(pool, input.queries)
+  if (failures.length > 0) return { ok: false, errors: failures }
 
   const built = await buildDashboard(input.source)
   if (!built.ok) return { ok: false, errors: built.errors }
