@@ -50,6 +50,55 @@ AI model configured. The model provider is swappable: OpenRouter,
 Anthropic, or any OpenAI-compatible endpoint, including self-hosted open
 weights.
 
+## Sustainable Development Goals
+
+The platform gives the institutions responsible for water services, and for
+preparing for drought and flood, one place that holds the data they decide
+with. Its primary goal is SDG 6.
+
+**SDG 6, Clean Water and Sanitation**
+
+- *Target 6.1, safe and affordable drinking water for all.* Planning water
+  services means knowing where people live, where the water points are and
+  which of them work. An integration can load water point inventories and
+  service data from a national database or a spreadsheet; the library adds
+  population grids (WorldPop, GHSL), administrative boundaries, and readings
+  pushed by sensors in the field.
+- *Target 6.4, water scarcity and efficient use.* The library loads the
+  Copernicus drought indicators (rainfall deficit as SPI-3, soil moisture and
+  vegetation anomalies, agricultural drought risk) on their publishing
+  schedule, and groundwater levels and rainfall from gauges as they are
+  sent.
+- *Target 6.5, integrated water resources management.* River basins and
+  reaches (HydroSHEDS), river discharge (GloFAS), rainfall, groundwater and
+  terrain sit in one database beside the administrative boundaries, so a
+  question can be asked by basin or by district in one query.
+
+**SDG 13, Climate Action**
+
+- *Target 13.1, resilience to climate-related hazards, and target 13.3,
+  capacity for early warning.* Observed flood extent, river discharge, and
+  the seasonal forecast of unusually dry and wet conditions are refreshed
+  without anyone starting them and are served through a documented API and a
+  STAC catalog, which is what an early warning system reads. An integration
+  that stops delivering is flagged, and the server can send an alert.
+
+**SDG 11, Sustainable Cities and Communities**
+
+- *Target 11.5, fewer deaths and losses from disasters, including
+  water-related disasters.* Flood extent, population and built-up surface are
+  stored as rasters that SQL can combine with each other and with
+  boundaries, the basis for estimating how many people and how much built-up
+  land a flood reaches.
+
+**SDG 17, Partnerships for the Goals**
+
+- *Target 17.18, timely, reliable and disaggregated data.* The platform is
+  made to be owned and run by a national institution: it is self-hosted,
+  open source under Apache 2.0, needs no vendor account, and works in six
+  languages. Every table can be exported in open formats, and every row
+  records which run loaded it and from what.
+
 ## Getting started
 
 - [Quickstart](docs/Quickstart.md): a development install on one machine.
@@ -64,6 +113,7 @@ weights.
 - [Dashboards](docs/Dashboards.md): agent-designed dashboards over frozen SQL
 - [Integration Files](docs/Integration%20Files.md): uploaded files integrations read
 - [Exceptions Register](docs/Exceptions%20Register.md): proprietary dependencies (only optional hosted AI models) and their justification
+- [Privacy](PRIVACY.md): the personal data the platform holds, where data can leave a deployment, and personal data in integrated sources
 - [System Architecture](docs/spec/System%20Architecture.md),
   [Integration Library Specification](docs/spec/Integration%20Library%20Specification.md),
   [Interoperability and Standards Mapping](docs/spec/Interoperability%20and%20Standards%20Mapping.md):
@@ -108,7 +158,8 @@ tags from its `RUNTIME_IMAGES` export.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, code conventions, and how pull
 requests are handled. Report vulnerabilities privately per
-[SECURITY.md](SECURITY.md), never through an issue.
+[SECURITY.md](SECURITY.md), never through an issue. [PRIVACY.md](PRIVACY.md)
+covers personal data.
 
 ## License and ownership
 
