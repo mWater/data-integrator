@@ -10,7 +10,7 @@ import { IntegrationDefinition } from "@data-integrator/definitions"
 import { migrate } from "../src/migrations.js"
 import { installIntegration } from "../src/install.js"
 import { enqueueDueRuns } from "../src/scheduler.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -31,17 +31,19 @@ let db: TestDb
 let pool: pg.Pool
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
 
-test("enqueueDueRuns: due integrations enqueue once; paused, draft, due-later, and manual do not", async () => {
+test("enqueueDueRuns: due integrations enqueue once; paused, draft, due-later, and manual do not", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, definition("sched_due", "* * * * *"))
   await installIntegration(pool, definition("sched_later", "0 6 5 1 *"))
   await installIntegration(pool, definition("sched_manual", null))

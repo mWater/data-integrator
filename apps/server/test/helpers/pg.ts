@@ -12,6 +12,15 @@ const execFileP = promisify(execFile)
 /** PostGIS image used for ephemeral test databases. */
 export const POSTGIS_IMAGE = "docker.io/postgis/postgis:16-3.4"
 
+/**
+ * Whether a test database can be had on this machine: TEST_DATABASE_URL is
+ * set, or podman is installed to run one. A test file that needs a database
+ * skips its tests when it is false, so the suite passes, with those tests
+ * reported as skipped, on a machine that has neither.
+ */
+export const DB_AVAILABLE: boolean =
+  !!process.env.TEST_DATABASE_URL || (await execFileP("podman", ["--version"]).then(() => true, () => false))
+
 /** A running test database and how to dispose of it. */
 export interface TestDb {
   /** Connection URL */

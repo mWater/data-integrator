@@ -15,7 +15,7 @@ import { setDisabled } from "../src/users.js"
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -25,6 +25,7 @@ let server: Server
 let base: string
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -34,12 +35,14 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   server?.close()
   await pool?.end()
   await db?.stop()
 })
 
 beforeEach(async () => {
+  if (!DB_AVAILABLE) return
   await pool.query("DELETE FROM app.auth_sessions")
   await pool.query("DELETE FROM app.users")
   await pool.query("DELETE FROM app.settings")
@@ -70,7 +73,7 @@ test("parseAccountPolicy: days or null, rejects junk", () => {
   assert.throws(() => parseAccountPolicy({ inactiveDisableDays: "30" }))
 })
 
-test("password expiry: off by default, enforced at sign-in when set", async () => {
+test("password expiry: off by default, enforced at sign-in when set", { skip: !DB_AVAILABLE }, async () => {
   const user = await createUser(pool, "old@example.org", "original-pass", "viewer")
   await age("old@example.org", "password_changed_at", 400)
   // A session opened before the password aged out
@@ -106,7 +109,7 @@ test("password expiry: off by default, enforced at sign-in when set", async () =
   assert.equal((await fetch(`${base}/api/me`, { headers: { cookie: cookie.split(";")[0] } })).status, 200)
 })
 
-test("inactivity: off by default; disables stale accounts and revokes sessions", async () => {
+test("inactivity: off by default; disables stale accounts and revokes sessions", { skip: !DB_AVAILABLE }, async () => {
   await createUser(pool, "admin@example.org", "admin-pass-1", "admin")
   const stale = await createUser(pool, "stale@example.org", "stale-pass-1", "viewer")
   await createUser(pool, "fresh@example.org", "fresh-pass-1", "viewer")
@@ -127,7 +130,7 @@ test("inactivity: off by default; disables stale accounts and revokes sessions",
   assert.equal(await disableInactiveAccounts(pool), 0)
 })
 
-test("inactivity: never disables the last active admin", async () => {
+test("inactivity: never disables the last active admin", { skip: !DB_AVAILABLE }, async () => {
   await saveAccountPolicy(pool, { passwordMaxAgeDays: null, inactiveDisableDays: 30 })
   await createUser(pool, "a1@example.org", "admin-pass-1", "admin")
   await createUser(pool, "a2@example.org", "admin-pass-2", "admin")
@@ -144,7 +147,7 @@ test("inactivity: never disables the last active admin", async () => {
   assert.deepEqual(disabled.rows.map(r => r.email), ["a1@example.org"])
 })
 
-test("session use counts as activity", async () => {
+test("session use counts as activity", { skip: !DB_AVAILABLE }, async () => {
   const user = await createUser(pool, "busy@example.org", "busy-pass-1", "viewer")
   const session = await createAuthSession(pool, user.id)
   await age("busy@example.org", "last_active_at", 100)
@@ -155,7 +158,7 @@ test("session use counts as activity", async () => {
   assert.equal(row.rows[0].fresh, true)
 })
 
-test("http: only admins read or change the policy", async () => {
+test("http: only admins read or change the policy", { skip: !DB_AVAILABLE }, async () => {
   await createUser(pool, "boss@example.org", "boss-pass-1", "admin")
   await createUser(pool, "ed@example.org", "editor-pass-1", "editor")
   const cookie = async (email: string, password: string) =>

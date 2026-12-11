@@ -268,5 +268,8 @@ pnpm -r test
 ```
 
 Runner and executor tests need podman, runsc, and the runtime images built
-above; they spin up ephemeral PostGIS containers and skip themselves when the
-stack is missing.
+above. Server tests need a PostGIS database: they start an ephemeral container
+with podman, or use `TEST_DATABASE_URL` when it is set. A test skips itself
+when one of these is missing, so the command passes on a machine without
+them; the count of skipped tests in each package's summary says how much of
+the suite did not run.

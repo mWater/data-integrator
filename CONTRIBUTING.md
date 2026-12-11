@@ -30,9 +30,12 @@ pnpm test
 
 The suites are real: they run jobs in containers and talk to Postgres, so they are
 not fast. Server tests need a PostGIS database: an ephemeral podman container, or
-`TEST_DATABASE_URL`. Tests that need podman, gVisor, or a runtime image skip themselves
-when it is missing, so build the images first (`pnpm build:image` in `runtimes/node`
-and `runtimes/python`, as CI does in `.github/workflows/ci.yml`) for a full run.
+`TEST_DATABASE_URL`. A test that needs podman, gVisor, a runtime image or the
+database skips itself when one is missing, so `pnpm test` passes on a machine
+without them and each package's summary counts what was skipped. A run is full
+only when nothing was skipped: that takes podman, gVisor and both runtime images
+(`pnpm build:image` in `runtimes/node` and `runtimes/python`, as CI does in
+`.github/workflows/ci.yml`).
 
 ## Where things live
 
@@ -84,7 +87,8 @@ after adding strings.
 - Update the docs in the same pull request when you change behavior they
   describe. A schema change is a new numbered file in
   `apps/server/migrations` plus the matching edit to `docs/Database.md`.
-- CI runs the full suite on every pull request and must pass.
+- CI runs the full suite on every pull request and must pass. It fails when a test
+  was skipped, so a missing prerequisite there cannot pass unnoticed.
 
 ## Security
 

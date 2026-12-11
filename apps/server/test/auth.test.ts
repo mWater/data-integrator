@@ -22,7 +22,7 @@ import {
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -32,6 +32,7 @@ let server: Server
 let base: string
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -41,6 +42,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   server?.close()
   await pool?.end()
   await db?.stop()
@@ -53,7 +55,7 @@ test("password hash round-trip; wrong password rejected", async () => {
   assert.equal(await verifyPassword(stored, "wrong horse"), false)
 })
 
-test("authenticate: success, case-insensitive email, bad password, lockout", async () => {
+test("authenticate: success, case-insensitive email, bad password, lockout", { skip: !DB_AVAILABLE }, async () => {
   await createUser(pool, "ops@example.org", "hunter2hunter2", "editor")
 
   const ok = await authenticate(pool, "OPS@Example.org", "hunter2hunter2")
@@ -74,7 +76,7 @@ test("authenticate: success, case-insensitive email, bad password, lockout", asy
   assert.ok(after.ok)
 })
 
-test("sessions: validate, revoke, expiry, disabled user", async () => {
+test("sessions: validate, revoke, expiry, disabled user", { skip: !DB_AVAILABLE }, async () => {
   const user = await createUser(pool, "sess@example.org", "hunter2hunter2", "viewer")
 
   const token = await createAuthSession(pool, user.id)
@@ -93,7 +95,7 @@ test("sessions: validate, revoke, expiry, disabled user", async () => {
   assert.equal(await getSessionUser(pool, active), null)
 })
 
-test("http: login sets cookie, data routes gate on it, viewer blocked from design", async () => {
+test("http: login sets cookie, data routes gate on it, viewer blocked from design", { skip: !DB_AVAILABLE }, async () => {
   await createUser(pool, "web@example.org", "hunter2hunter2", "viewer")
 
   const noAuth = await fetch(`${base}/api/integrations`)

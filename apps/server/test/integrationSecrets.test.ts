@@ -17,7 +17,7 @@ import { copySecret, deleteSecret, getSecrets, listAllSecrets, setSecret } from 
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
 import { IntegrationDefinition } from "@data-integrator/definitions"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -44,6 +44,7 @@ let viewerBearer: string
 const key = randomBytes(32)
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -63,6 +64,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   delete process.env.INTEGRATOR_SECRET_KEY
   server?.close()
   await pool?.end()
@@ -76,7 +78,7 @@ function call(pathname: string, bearer: string, init?: RequestInit): Promise<Res
   })
 }
 
-test("secrets are confined to their owning integration", async () => {
+test("secrets are confined to their owning integration", { skip: !DB_AVAILABLE }, async () => {
   await setSecret(pool, key, "owner_a", "api_key", "s3cr3t-value")
   assert.deepEqual(await getSecrets(pool, key, "owner_a", ["api_key"]), { api_key: "s3cr3t-value" })
   // claimant_b declares the same name but owns no value: it must NOT resolve
@@ -86,7 +88,7 @@ test("secrets are confined to their owning integration", async () => {
   )
 })
 
-test("copy duplicates a value server-side under a fresh envelope", async () => {
+test("copy duplicates a value server-side under a fresh envelope", { skip: !DB_AVAILABLE }, async () => {
   assert.equal(await copySecret(pool, key, "owner_a", "claimant_b", "api_key"), true)
   assert.deepEqual(await getSecrets(pool, key, "claimant_b", ["api_key"]), { api_key: "s3cr3t-value" })
   const rows = await pool.query("SELECT value FROM app.integration_secrets WHERE name = 'api_key'")
@@ -95,7 +97,7 @@ test("copy duplicates a value server-side under a fresh envelope", async () => {
   assert.equal(await deleteSecret(pool, "claimant_b", "api_key"), true)
 })
 
-test("routes: admin sets and deletes, names listed without values, viewers denied", async () => {
+test("routes: admin sets and deletes, names listed without values, viewers denied", { skip: !DB_AVAILABLE }, async () => {
   const put = await call("/api/integrations/owner_a/secrets/token_two", adminBearer, {
     method: "PUT",
     body: JSON.stringify({ value: "another\nmultiline value" })
@@ -133,7 +135,7 @@ test("routes: admin sets and deletes, names listed without values, viewers denie
   )
 })
 
-test("cascade: deleting the integration removes its secrets", async () => {
+test("cascade: deleting the integration removes its secrets", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, definitionWith("doomed", ["k"]))
   await setSecret(pool, key, "doomed", "k", "v")
   const { deleteIntegration } = await import("../src/install.js")

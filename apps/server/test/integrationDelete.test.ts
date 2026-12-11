@@ -3,8 +3,6 @@
 
 import { test, before, after } from "node:test"
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
-import { promisify } from "node:util"
 import { access, mkdir, writeFile } from "node:fs/promises"
 import { mkdtemp } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -15,13 +13,9 @@ import { IntegrationDefinition } from "@data-integrator/definitions"
 import { migrate } from "../src/migrations.js"
 import { deleteIntegration, installIntegration, integrationUsage } from "../src/install.js"
 import { RasterStore } from "../src/rasterStore.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
-const execFileP = promisify(execFile)
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
-
-const PODMAN = await execFileP("podman", ["--version"]).then(() => true, () => false)
-const AVAILABLE = PODMAN || !!process.env.TEST_DATABASE_URL
 
 let db: TestDb
 let pool: pg.Pool
@@ -66,7 +60,7 @@ const DERIVED: IntegrationDefinition = {
 }
 
 before(async () => {
-  if (!AVAILABLE) return
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url, max: 5 })
   await migrate(pool, MIGRATIONS_DIR)
@@ -102,12 +96,12 @@ before(async () => {
 }, { timeout: 120_000 })
 
 after(async () => {
-  if (!AVAILABLE) return
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
 
-test("usage reports owned data and dependents", { skip: !AVAILABLE }, async () => {
+test("usage reports owned data and dependents", { skip: !DB_AVAILABLE }, async () => {
   const usage = await integrationUsage(pool, "del_source")
   assert.deepEqual(usage.tables, ["del_rows"])
   assert.deepEqual(usage.layers, ["del_layer"])
@@ -115,20 +109,20 @@ test("usage reports owned data and dependents", { skip: !AVAILABLE }, async () =
   assert.equal(usage.runs, 1)
 })
 
-test("delete refuses while a dependent integration reads its data", { skip: !AVAILABLE }, async () => {
+test("delete refuses while a dependent integration reads its data", { skip: !DB_AVAILABLE }, async () => {
   await assert.rejects(deleteIntegration(pool, "del_source"), /dependency of: del_derived \(reads del_rows\)/)
   // Nothing was harmed
   const rows = await pool.query("SELECT count(*)::int AS n FROM data.del_rows")
   assert.equal(rows.rows[0].n, 2)
 })
 
-test("delete refuses while a run is queued", { skip: !AVAILABLE }, async () => {
+test("delete refuses while a run is queued", { skip: !DB_AVAILABLE }, async () => {
   await pool.query("INSERT INTO app.runs (integration_id, trigger, status) VALUES ('del_derived', 'manual', 'queued')")
   await assert.rejects(deleteIntegration(pool, "del_derived"), /queued or running/)
   await pool.query("DELETE FROM app.runs WHERE integration_id = 'del_derived' AND status = 'queued'")
 })
 
-test("delete removes everything owned and frees the names", { skip: !AVAILABLE }, async () => {
+test("delete removes everything owned and frees the names", { skip: !DB_AVAILABLE }, async () => {
   // Dependent goes first, then the source is deletable
   const derived = await deleteIntegration(pool, "del_derived")
   assert.equal(derived.ok, true)

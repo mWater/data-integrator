@@ -20,7 +20,7 @@ import { savedQueryId } from "../src/savedQueries.js"
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -87,6 +87,7 @@ function call(bearer: string, method: string, pathAndQuery: string, body?: unkno
 }
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -130,6 +131,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   server?.close()
   await pool?.end()
   await db?.stop()
@@ -143,7 +145,7 @@ test("an id reads as the name does, starts with a letter and is never empty", ()
   assert.equal(savedQueryId("x".repeat(200)).length, 60)
 })
 
-test("an editor saves an answer of their own chat, and any account reads its current rows", async () => {
+test("an editor saves an answer of their own chat, and any account reads its current rows", { skip: !DB_AVAILABLE }, async () => {
   const saved = await call(editor, "POST", "/api/queries", { sessionId: chatId, resultId: "q1", name: "  Rain totals  by station " })
   assert.equal(saved.status, 201)
   const { query } = await saved.json()
@@ -179,19 +181,19 @@ test("an editor saves an answer of their own chat, and any account reads its cur
   assert.equal((await call(viewer, "GET", "/api/queries/no_such_query/rows")).status, 404)
 })
 
-test("a result with no rows still names its columns", async () => {
+test("a result with no rows still names its columns", { skip: !DB_AVAILABLE }, async () => {
   const saved = await call(editor, "POST", "/api/queries", { sessionId: chatId, resultId: "q2", name: "Storms" })
   assert.equal(saved.status, 201)
   assert.deepEqual(await (await call(viewer, "GET", "/api/queries/storms/rows")).json(), { columns: ["station"], rows: [] })
   assert.equal(await (await call(viewer, "GET", "/api/queries/storms/rows?format=csv")).text(), "station\n")
 })
 
-test("a second query with the same name gets its own id", async () => {
+test("a second query with the same name gets its own id", { skip: !DB_AVAILABLE }, async () => {
   const saved = await call(editor, "POST", "/api/queries", { sessionId: chatId, resultId: "q1", name: "Storms" })
   assert.equal((await saved.json()).query.id, "storms_2")
 })
 
-test("only the SQL of a stored answer can be saved, by someone who may read that chat", async () => {
+test("only the SQL of a stored answer can be saved, by someone who may read that chat", { skip: !DB_AVAILABLE }, async () => {
   const body = { sessionId: chatId, resultId: "q1", name: "Mine" }
   assert.equal((await call(viewer, "POST", "/api/queries", body)).status, 403)
   // Another editor cannot read this chat, so cannot save from it; an admin can
@@ -207,7 +209,7 @@ test("only the SQL of a stored answer can be saved, by someone who may read that
   assert.equal((await withSql.json()).query.sql, TOTALS_SQL)
 })
 
-test("a query's link returns its rows with no sign-in, and only editors and admins see it", async () => {
+test("a query's link returns its rows with no sign-in, and only editors and admins see it", { skip: !DB_AVAILABLE }, async () => {
   const query = (await (await call(other, "GET", "/api/queries/rain_totals_by_station")).json()).query
   assert.match(query.linkKey, /^[A-Za-z0-9_-]{32}$/)
   assert.equal(query.lastFetchedAt, null)
@@ -249,7 +251,7 @@ test("a query's link returns its rows with no sign-in, and only editors and admi
   assert.ok(forEditor.queries.every((q: { linkKey: string | null }) => typeof q.linkKey === "string"))
 })
 
-test("replacing a link stops the old one at once", async () => {
+test("replacing a link stops the old one at once", { skip: !DB_AVAILABLE }, async () => {
   const before = (await (await call(admin, "GET", "/api/queries/rain_totals_by_station")).json()).query
   assert.equal((await call(viewer, "POST", "/api/queries/rain_totals_by_station/link")).status, 403)
   assert.equal((await call(other, "POST", "/api/queries/no_such_query/link")).status, 404)
@@ -263,7 +265,7 @@ test("replacing a link stops the old one at once", async () => {
   assert.equal((await fetch(`${base}/api/queries/rain_totals_by_station/rows?key=${after.linkKey}`)).status, 200)
 })
 
-test("a saved query outlives its chat and its author's account, and says so when it can no longer run", async () => {
+test("a saved query outlives its chat and its author's account, and says so when it can no longer run", { skip: !DB_AVAILABLE }, async () => {
   await pool.query("DELETE FROM app.agent_sessions WHERE id = $1", [chatId])
   assert.deepEqual(await removeAccount(pool, editorId, []), { ok: true, sessionsDeleted: 0, sessionsKept: 0 })
   const query = (await (await call(viewer, "GET", "/api/queries/rain_totals_by_station")).json()).query
@@ -280,14 +282,14 @@ test("a saved query outlives its chat and its author's account, and says so when
   }
 })
 
-test("editors and admins delete a saved query; viewers cannot", async () => {
+test("editors and admins delete a saved query; viewers cannot", { skip: !DB_AVAILABLE }, async () => {
   assert.equal((await call(viewer, "DELETE", "/api/queries/storms")).status, 403)
   assert.equal((await call(other, "DELETE", "/api/queries/storms")).status, 200)
   assert.equal((await call(other, "DELETE", "/api/queries/storms")).status, 404)
   assert.equal((await call(viewer, "GET", "/api/queries/storms/rows")).status, 404)
 })
 
-test("a deleted query's link stops answering", async () => {
+test("a deleted query's link stops answering", { skip: !DB_AVAILABLE }, async () => {
   const query = (await (await call(admin, "GET", "/api/queries/storms_2")).json()).query
   const link = `${base}/api/queries/storms_2/rows?key=${query.linkKey}`
   assert.equal((await fetch(link)).status, 200)

@@ -15,7 +15,7 @@ import { installIntegration } from "../src/install.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
 import { IntegrationDefinition } from "@data-integrator/definitions"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -40,6 +40,7 @@ let viewerBearer: string
 let editorBearer: string
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -63,6 +64,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   server?.close()
   await pool?.end()
   await db?.stop()
@@ -75,7 +77,7 @@ function call(pathname: string, bearer: string, init?: RequestInit): Promise<Res
   })
 }
 
-test("export is a downloadable definition with a concrete AOI stripped", async () => {
+test("export is a downloadable definition with a concrete AOI stripped", { skip: !DB_AVAILABLE }, async () => {
   const res = await call("/api/integrations/shared_demo/export", viewerBearer)
   assert.equal(res.status, 200)
   assert.match(res.headers.get("content-disposition") ?? "", /shared_demo\.integration\.json/)
@@ -91,7 +93,7 @@ test("export is a downloadable definition with a concrete AOI stripped", async (
   assert.equal((await call("/api/integrations/nope/export", viewerBearer)).status, 404)
 })
 
-test("import round-trips an export, landing paused with a version history", async () => {
+test("import round-trips an export, landing paused with a version history", { skip: !DB_AVAILABLE }, async () => {
   const exported = await (await call("/api/integrations/shared_demo/export", editorBearer)).json()
   const copy = { ...exported, id: "shared_copy" }
   // Same table would collide with the original's ownership
@@ -105,7 +107,7 @@ test("import round-trips an export, landing paused with a version history", asyn
   assert.deepEqual(row.rows[0], { enabled: false, status: "ready", version: 1 })
 })
 
-test("import rejects viewers, duplicates, non-definitions, and destination collisions", async () => {
+test("import rejects viewers, duplicates, non-definitions, and destination collisions", { skip: !DB_AVAILABLE }, async () => {
   const exported = await (await call("/api/integrations/shared_demo/export", editorBearer)).json()
 
   const viewer = await call("/api/integrations/import", viewerBearer, { method: "POST", body: JSON.stringify(exported) })

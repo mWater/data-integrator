@@ -15,7 +15,7 @@ import { migrate } from "../src/migrations.js"
 import { installIntegration } from "../src/install.js"
 import { getIntegration } from "../src/integrations.js"
 import { alertBody, listIntegrationHealth, postAlert, sendTestAlert, sweepAlerts } from "../src/alerts.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 const URL = "http://alerts.invalid/hook"
@@ -61,6 +61,7 @@ function recorder(): { sent: string[]; down: boolean; send: (url: string, text: 
 }
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -71,11 +72,12 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
 
-test("a change of condition is reported once, and so is the recovery", async () => {
+test("a change of condition is reported once, and so is the recovery", { skip: !DB_AVAILABLE }, async () => {
   const hook = recorder()
   const at = (iso: string) => new Date(iso)
 
@@ -119,7 +121,7 @@ test("a change of condition is reported once, and so is the recovery", async () 
   assert.equal(await sweepAlerts(pool, URL, hook.send, at("2026-12-03T04:03:00Z")), 0)
 })
 
-test("a crashed job is reported by its exception, not by the top of its stack trace", async () => {
+test("a crashed job is reported by its exception, not by the top of its stack trace", { skip: !DB_AVAILABLE }, async () => {
   const hook = recorder()
   const traceback = [
     "exit code 1",
@@ -143,7 +145,7 @@ test("a crashed job is reported by its exception, not by the top of its stack tr
   assert.equal(await sweepAlerts(pool, URL, hook.send, new Date("2026-12-03T13:01:00Z")), 1)
 })
 
-test("a paused integration is forgotten without a message, and the site title heads the message", async () => {
+test("a paused integration is forgotten without a message, and the site title heads the message", { skip: !DB_AVAILABLE }, async () => {
   const hook = recorder()
   await pool.query(`INSERT INTO app.settings (key, value) VALUES ('site_title', '"Cunene Water Data"')`)
   await finishedRun("al_wells", "failed", "2026-12-04T03:00:00Z", "no route to host")
@@ -158,7 +160,7 @@ test("a paused integration is forgotten without a message, and the site title he
   assert.equal(hook.sent.length, 2)
 })
 
-test("an integration that has never succeeded is overdue only once it has had twice its cadence", async () => {
+test("an integration that has never succeeded is overdue only once it has had twice its cadence", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, definition("al_new", "New source", "PT6H"))
   await pool.query("UPDATE app.integrations SET created_at = '2026-12-05T00:00:00Z' WHERE id = 'al_new'")
   const healthAt = async (iso: string) => (await listIntegrationHealth(pool, new Date(iso))).find(h => h.id === "al_new")
@@ -168,7 +170,7 @@ test("an integration that has never succeeded is overdue only once it has had tw
   assert.equal(late?.detail, "is overdue: it has never run successfully, and a run is expected every PT6H")
 })
 
-test("delivery posts the text as JSON and reports an endpoint that refuses it without quoting the address", async () => {
+test("delivery posts the text as JSON and reports an endpoint that refuses it without quoting the address", { skip: !DB_AVAILABLE }, async () => {
   const bodies: string[] = []
   let status = 200
   const server: Server = createServer((req, res) => {

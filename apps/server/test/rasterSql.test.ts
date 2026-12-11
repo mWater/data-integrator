@@ -14,7 +14,7 @@ import { migrate } from "../src/migrations.js"
 import { pruneRasterSql, registerMissingRasters, registerRasterSql } from "../src/rasterSql.js"
 import { registerSnapshot } from "../src/catalog.js"
 import { checkSnapshotMetadata, SNAPSHOT_METADATA_MAX_BYTES } from "../src/executor.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const execFileP = promisify(execFile)
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
@@ -25,6 +25,7 @@ let storeDir: string
 let tifPath: string
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   // Session out-db GUCs: the migration's ALTER DATABASE misses connections
   // the pool opened before it ran, and assertions read out-db pixels
@@ -83,6 +84,7 @@ before(async () => {
 }, { timeout: 120_000 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
   await rm(storeDir, { recursive: true, force: true })
@@ -90,7 +92,7 @@ after(async () => {
 
 const SNAPSHOT = "11111111-1111-1111-1111-111111111111"
 
-test("out-db registration makes raster values queryable in SQL", async () => {
+test("out-db registration makes raster values queryable in SQL", { skip: !DB_AVAILABLE }, async () => {
   await registerRasterSql(pool, {
     snapshotId: SNAPSHOT,
     layerId: "rsql_layer",
@@ -148,7 +150,7 @@ test("out-db registration makes raster values queryable in SQL", async () => {
   assert.equal(again.rows[0].n, 1)
 })
 
-test("registerMissingRasters backfills and prune drops non-promoted", async () => {
+test("registerMissingRasters backfills and prune drops non-promoted", { skip: !DB_AVAILABLE }, async () => {
   await pool.query("DELETE FROM data.rasters WHERE snapshot_id = $1", [SNAPSHOT])
   const result = await registerMissingRasters(pool, () => tifPath)
   assert.equal(result.registered, 1)
@@ -166,7 +168,7 @@ test("registerMissingRasters backfills and prune drops non-promoted", async () =
   await pool.query("UPDATE app.raster_snapshots SET status = 'promoted' WHERE id = $1", [SNAPSHOT])
 })
 
-test("unknown CRS is refused; ESRI authority codes resolve via spatial_ref_sys", async () => {
+test("unknown CRS is refused; ESRI authority codes resolve via spatial_ref_sys", { skip: !DB_AVAILABLE }, async () => {
   const ref = {
     snapshotId: SNAPSHOT,
     layerId: "rsql_layer",
@@ -186,7 +188,7 @@ test("unknown CRS is refused; ESRI authority codes resolve via spatial_ref_sys",
   assert.deepEqual(srid.rows, [{ srid: 54009 }])
 })
 
-test("cell size and lineage metadata are written at registration", async () => {
+test("cell size and lineage metadata are written at registration", { skip: !DB_AVAILABLE }, async () => {
   // A new registration carries the value the store read and the artifact's metadata
   const run = await pool.query("SELECT run_id FROM app.raster_snapshots WHERE id = $1", [SNAPSHOT])
   const client = await pool.connect()

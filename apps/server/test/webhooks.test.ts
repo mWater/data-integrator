@@ -15,7 +15,7 @@ import { installIntegration } from "../src/install.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
 import { IntegrationDefinition } from "@data-integrator/definitions"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -51,6 +51,7 @@ let editorBearer: string
 let adminBearer: string
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -72,6 +73,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   server?.close()
   await pool?.end()
   await db?.stop()
@@ -104,7 +106,7 @@ async function token(id: string): Promise<string> {
   return (await res.json()).token
 }
 
-test("webhook receipt stores the event and enqueues one coalesced run", async () => {
+test("webhook receipt stores the event and enqueues one coalesced run", { skip: !DB_AVAILABLE }, async () => {
   const hookToken = await token("hooked")
 
   const first = await post(hookToken, JSON.stringify({ n: 1 }))
@@ -126,7 +128,7 @@ test("webhook receipt stores the event and enqueues one coalesced run", async ()
   assert.deepEqual(runs.rows[0], { trigger: "webhook", status: "queued" })
 })
 
-test("webhookDelaySeconds opens a batch window the first event anchors", async () => {
+test("webhookDelaySeconds opens a batch window the first event anchors", { skip: !DB_AVAILABLE }, async () => {
   const first = await post(await token("delayed"), JSON.stringify({ n: 1 }))
   assert.equal(first.status, 202)
 
@@ -146,7 +148,7 @@ test("webhookDelaySeconds opens a batch window the first event anchors", async (
   assert.deepEqual(after.rows[0].scheduled_at, stamp.rows[0].scheduled_at)
 })
 
-test("receipts for paused integrations buffer without enqueueing", async () => {
+test("receipts for paused integrations buffer without enqueueing", { skip: !DB_AVAILABLE }, async () => {
   await pool.query("DELETE FROM app.runs WHERE integration_id = 'hooked'")
   await pool.query("DELETE FROM app.webhook_events WHERE integration_id = 'hooked'")
   await pool.query("UPDATE app.integrations SET enabled = false WHERE id = 'hooked'")
@@ -162,7 +164,7 @@ test("receipts for paused integrations buffer without enqueueing", async () => {
   }
 })
 
-test("receiver rejects bad tokens, non-webhook integrations, and bad payloads", async () => {
+test("receiver rejects bad tokens, non-webhook integrations, and bad payloads", { skip: !DB_AVAILABLE }, async () => {
   // Unknown token and a real token of a cron-only integration 404 alike
   assert.equal((await post("11111111-2222-3333-4444-555555555555", "{}")).status, 404)
   assert.equal((await post(await token("cron_only"), "{}")).status, 404)
@@ -176,7 +178,7 @@ test("receiver rejects bad tokens, non-webhook integrations, and bad payloads", 
   assert.equal(got.status, 405)
 })
 
-test("token endpoint gates by role; rotation invalidates the old URL", async () => {
+test("token endpoint gates by role; rotation invalidates the old URL", { skip: !DB_AVAILABLE }, async () => {
   // Viewers see nothing; editors read but cannot rotate
   assert.equal((await call("/api/integrations/hooked/webhook-token", viewerBearer)).status, 403)
   assert.equal((await call("/api/integrations/hooked/webhook-token", editorBearer, { method: "POST" })).status, 403)
@@ -197,7 +199,7 @@ test("token endpoint gates by role; rotation invalidates the old URL", async () 
   assert.equal((await postTo("hooked", { authorization: `Bearer ${after}` })).status, 202)
 })
 
-test("the token is accepted in a header at /hooks/<integration id>", async () => {
+test("the token is accepted in a header at /hooks/<integration id>", { skip: !DB_AVAILABLE }, async () => {
   const hookToken = await token("hooked")
   const before = await eventCount("hooked")
 
@@ -221,7 +223,7 @@ test("the token is accepted in a header at /hooks/<integration id>", async () =>
   assert.deepEqual(stored.rows.map(r => r.payload.via).sort(), ["bearer", "both", "custom", "lower"])
 })
 
-test("the header form answers 401 to anything but that integration's own token", async () => {
+test("the header form answers 401 to anything but that integration's own token", { skip: !DB_AVAILABLE }, async () => {
   const hookToken = await token("hooked")
   const otherToken = await token("delayed")
   const cronToken = await token("cron_only")

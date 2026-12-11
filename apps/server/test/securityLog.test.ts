@@ -14,7 +14,7 @@ import { loggablePath } from "../src/securityLog.js"
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -24,6 +24,7 @@ let server: Server
 let base: string
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -33,6 +34,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   server?.close()
   await pool?.end()
   await db?.stop()
@@ -74,7 +76,7 @@ test("loggablePath drops query strings and redacts webhook tokens", () => {
   assert.equal(loggablePath("/hooks/abcdef0123456789"), "/hooks/[redacted]")
 })
 
-test("sign-in outcomes, writes and refusals are logged without secrets", async () => {
+test("sign-in outcomes, writes and refusals are logged without secrets", { skip: !DB_AVAILABLE }, async () => {
   const admin = await createUser(pool, "root@example.org", "admin-pass-1", "admin")
   const viewer = await createUser(pool, "reader@example.org", "viewer-pass-1", "viewer")
 
