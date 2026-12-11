@@ -107,9 +107,9 @@ export function QueryLink({ query }: { query: SavedQuery }) {
 }
 
 /**
- * Where a saved query's link goes: the few steps for a spreadsheet, a
- * reporting tool and a script. The formula and the command hold the whole
- * link, so each is offered to copy and not spelled out.
+ * Where a saved query's link goes: the few steps for spreadsheets and a
+ * script. The formula and the command hold the whole link, so each is
+ * offered to copy and not spelled out.
  */
 export function LinkRecipes({ query }: { query: SavedQuery }) {
   const csv = savedQueryLink(query, "csv")
@@ -127,8 +127,6 @@ export function LinkRecipes({ query }: { query: SavedQuery }) {
           </span>
           <CopyButton value={`=IMPORTDATA("${csv}")`} label={T`Copy formula`} />
         </dd>
-        <dt>Power BI</dt>
-        <dd>{T`Get data → Web, then paste the CSV link.`}</dd>
         <dt>{T`A script`}</dt>
         <dd>
           <span><code>curl "…"</code></span>
