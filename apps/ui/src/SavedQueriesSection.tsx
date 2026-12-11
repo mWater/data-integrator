@@ -2,18 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * The saved queries of the deployment, on the Explore page. Everyone sees
- * the list and the SQL each runs. Editors and admins also get each query's
- * link (the address that returns its current rows with no sign-in), how to
- * use it, when it was last fetched, and can replace the link or delete the
- * query. Shown only once there is one.
+ * The saved queries of the deployment, on the Explore page: one line each,
+ * which opens the query's dialog. For editors and admins the dialog holds
+ * the query's link (the address that returns its current rows with no
+ * sign-in), how to use it, the SQL, replacing the link and deleting the
+ * query. Viewers get the SQL and a CSV download. Shown only once there is a
+ * saved query.
  */
 
 import { useEffect, useState } from "react"
 import { deleteSavedQuery, listSavedQueries, replaceSavedQueryLink, SavedQuery } from "./api.js"
 import { ConfirmDelete } from "./ConfirmDelete.js"
 import { formatDateTime } from "./localization.js"
-import { LinkRecipes, QueryLink } from "./saveQuery.js"
+import { QueryLinkDetails } from "./saveQuery.js"
 
 /** Props for the saved queries section. */
 interface SavedQueriesSectionProps {
@@ -21,16 +22,13 @@ interface SavedQueriesSectionProps {
   canManage: boolean
 }
 
-/** What a row has open beneath its link. */
-type Open = { id: string; panel: "recipes" | "sql" } | null
-
-/** Lists the saved queries with their links. */
+/** Lists the saved queries; each opens its dialog. */
 export function SavedQueriesSection({ canManage }: SavedQueriesSectionProps) {
   const [queries, setQueries] = useState<SavedQuery[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
   const [doomed, setDoomed] = useState<SavedQuery | null>(null)
   const [replacing, setReplacing] = useState<SavedQuery | null>(null)
-  const [open, setOpen] = useState<Open>(null)
 
   useEffect(() => {
     // The list is secondary on this page: when it cannot be read, the page stands without it
@@ -42,6 +40,7 @@ export function SavedQueriesSection({ canManage }: SavedQueriesSectionProps) {
     setError(null)
     try {
       await deleteSavedQuery(query.id)
+      setOpenId(null)
       setQueries(current => current.filter(q => q.id !== query.id))
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -59,78 +58,65 @@ export function SavedQueriesSection({ canManage }: SavedQueriesSectionProps) {
     }
   }
 
-  /** Opens a panel under a row, or closes it when it is the one open. */
-  function toggle(id: string, panel: "recipes" | "sql") {
-    setOpen(current => (current?.id === id && current.panel === panel ? null : { id, panel }))
-  }
-
   if (queries.length === 0) return null
+  const opened = queries.find(q => q.id === openId) ?? null
   return (
     <section className="assistant-history">
       <h2>{T`Saved queries`}</h2>
-      <p className="dim">
-        {canManage
-          ? T`Answers saved for other systems. Each has a link that returns its current result as CSV or JSON, with no sign-in: anyone holding a link can read that one result.`
-          : T`Answers saved for other systems. An editor or administrator can give you the link to one.`}
-      </p>
-      {error && <div className="error" role="alert">{error}</div>}
-      <table className="sessions users saved-queries">
+      <table className="sessions saved-queries">
         <thead>
-          <tr><th>{T`Name`}</th><th>{T`Saved`}</th></tr>
+          <tr><th>{T`Name`}</th><th>{T`Link last used`}</th><th>{T`Saved`}</th></tr>
         </thead>
         <tbody>
-          {queries.map(query => {
-            const shown = open?.id === query.id ? open.panel : null
-            return (
-              <tr key={query.id}>
-                <td className="saved-query">
-                  {query.name}
-                  {query.linkKey && (
-                    <>
-                      <QueryLink query={query} />
-                      <div className="dim saved-query-fetched">
-                        {query.lastFetchedAt
-                          ? T`Link last used ${formatDateTime(query.lastFetchedAt)}`
-                          : T`Link not used yet`}
-                      </div>
-                    </>
-                  )}
-                  <div className="row-actions">
-                    {query.linkKey ? (
-                      <button className="secondary" aria-expanded={shown === "recipes"} onClick={() => toggle(query.id, "recipes")}>
-                        {T`How to use it`}
-                      </button>
-                    ) : (
-                      <a href={`/api/queries/${query.id}/rows?format=csv`} download={`${query.id}.csv`}>
-                        {T`CSV`}
-                      </a>
-                    )}
-                    <button className="secondary" aria-expanded={shown === "sql"} onClick={() => toggle(query.id, "sql")}>
-                      {shown === "sql" ? T`Hide SQL` : T`SQL`}
-                    </button>
-                    {canManage && (
-                      <>
-                        <button className="secondary" onClick={() => setReplacing(query)}>
-                          {T`Replace link`}
-                        </button>
-                        <button className="danger" onClick={() => setDoomed(query)}>
-                          {T`Delete`}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  {shown === "recipes" && <LinkRecipes query={query} />}
-                  {shown === "sql" && <pre className="block-sql">{query.sql}</pre>}
-                </td>
-                <td className="saved-query-when">
-                  {formatDateTime(query.createdAt)}
-                  {query.createdBy && <div className="dim">{query.createdBy}</div>}
-                </td>
-              </tr>
-            )
-          })}
+          {queries.map(query => (
+            <tr key={query.id} onClick={() => setOpenId(query.id)}>
+              <td className="saved-query-name">
+                <button type="button" className="link-button" onClick={() => setOpenId(query.id)}>{query.name}</button>
+              </td>
+              <td className="saved-query-when">{query.lastFetchedAt ? formatDateTime(query.lastFetchedAt) : T`never`}</td>
+              <td className="saved-query-when">{formatDateTime(query.createdAt)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
+      {/* A confirmation takes the dialog's place, and gives it back when dismissed */}
+      {opened && !replacing && !doomed && (
+        <>
+          <div className="modal-backdrop" onClick={() => setOpenId(null)} />
+          <div className="confirm-dialog save-query-dialog" role="dialog" aria-modal="true" aria-label={opened.name}>
+            <h2>{opened.name}</h2>
+            {error && <div className="error" role="alert">{error}</div>}
+            {opened.linkKey && <QueryLinkDetails query={opened} />}
+            <details open={!opened.linkKey}>
+              <summary>{T`SQL`}</summary>
+              <pre className="block-sql">{opened.sql}</pre>
+            </details>
+            <p className="dim">
+              {opened.createdBy
+                ? T`Saved ${formatDateTime(opened.createdAt)} by ${opened.createdBy}`
+                : T`Saved ${formatDateTime(opened.createdAt)}`}
+            </p>
+            <div className="confirm-actions">
+              {canManage ? (
+                <>
+                  <button type="button" className="secondary" onClick={() => setReplacing(opened)}>
+                    {T`Replace link`}
+                  </button>
+                  <button type="button" className="danger" onClick={() => setDoomed(opened)}>
+                    {T`Delete`}
+                  </button>
+                </>
+              ) : (
+                <a href={`/api/queries/${opened.id}/rows?format=csv`} download={`${opened.id}.csv`}>
+                  {T`Download CSV`}
+                </a>
+              )}
+              <span className="spacer" />
+              <button type="button" onClick={() => setOpenId(null)}>{T`Done`}</button>
+            </div>
+          </div>
+        </>
+      )}
       {replacing && (
         <ConfirmDelete
           title={T`Replace this link?`}

@@ -8,7 +8,7 @@
  * queries.
  */
 
-import { createContext, useEffect, useRef, useState } from "react"
+import { createContext, useEffect, useState } from "react"
 import { SavedQuery, saveQuery } from "./api.js"
 
 /**
@@ -30,34 +30,66 @@ export function savedQueryLink(query: SavedQuery, format: LinkFormat): string {
   return `${window.location.origin}/api/queries/${query.id}/rows?format=${format}&key=${query.linkKey}`
 }
 
-/** A value shown whole, wrapping when long, with a button that copies it. */
-export function CopyLine({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false)
-  const valueRef = useRef<HTMLElement>(null)
-
-  async function copy() {
+/**
+ * Puts text on the clipboard. The Clipboard API exists only on secure
+ * origins, so a deployment reached over plain HTTP falls back to copying
+ * from a field made for the purpose. Returns whether the text was copied.
+ */
+async function copyText(value: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(value)
+    return true
+  } catch {
+    const field = document.createElement("textarea")
+    field.value = value
+    field.setAttribute("readonly", "")
+    field.style.position = "fixed"
+    field.style.opacity = "0"
+    document.body.appendChild(field)
+    field.select()
     try {
-      await navigator.clipboard.writeText(value)
-      setCopied(true)
+      return document.execCommand("copy")
     } catch {
-      // Clipboard API is unavailable off secure origins; fall back to selecting the text
-      if (valueRef.current) window.getSelection()?.selectAllChildren(valueRef.current)
+      return false
+    } finally {
+      field.remove()
     }
   }
+}
+
+/** Props for a copy button. */
+interface CopyButtonProps {
+  /** What it copies */
+  value: string
+  /** What it says until pressed */
+  label: string
+}
+
+/** A button that copies a value and says so for a moment. */
+export function CopyButton({ value, label }: CopyButtonProps) {
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
 
   return (
-    <div className="copy-line">
-      <code ref={valueRef} className="copy-value">{value}</code>
-      <button type="button" className="secondary" onClick={copy}>
-        {copied ? T`Copied` : T`Copy`}
-      </button>
-    </div>
+    <button
+      type="button"
+      className="secondary copy-button"
+      onClick={() => void copyText(value).then(setCopied)}
+    >
+      {copied ? T`Copied` : label}
+    </button>
   )
 }
 
-/** A saved query's link, as CSV or JSON by choice, with a button that copies it. */
+/** A saved query's link on one line, as CSV or JSON by choice, with a button that copies it. */
 export function QueryLink({ query }: { query: SavedQuery }) {
   const [format, setFormat] = useState<LinkFormat>("csv")
+  const link = savedQueryLink(query, format)
   return (
     <div className="query-link">
       <div className="query-link-format" role="group" aria-label={T`Format`}>
@@ -68,12 +100,17 @@ export function QueryLink({ query }: { query: SavedQuery }) {
           JSON
         </button>
       </div>
-      <CopyLine value={savedQueryLink(query, format)} />
+      <code className="query-link-value" title={link}>{link}</code>
+      <CopyButton value={link} label={T`Copy link`} />
     </div>
   )
 }
 
-/** Where a saved query's link goes: the few steps for a spreadsheet, a reporting tool and a script. */
+/**
+ * Where a saved query's link goes: the few steps for a spreadsheet, a
+ * reporting tool and a script. The formula and the command hold the whole
+ * link, so each is offered to copy and not spelled out.
+ */
 export function LinkRecipes({ query }: { query: SavedQuery }) {
   const csv = savedQueryLink(query, "csv")
   return (
@@ -84,15 +121,32 @@ export function LinkRecipes({ query }: { query: SavedQuery }) {
         <dd>{T`Data → From Web, then paste the CSV link.`}</dd>
         <dt>Google Sheets</dt>
         <dd>
-          {T`Put this formula in a cell:`} <code>{`=IMPORTDATA("${csv}")`}</code>{" "}
-          {T`It works when this site can be reached from the internet.`}
+          <span>
+            {T`Put this formula in a cell:`} <code>=IMPORTDATA("…")</code>.{" "}
+            {T`It works when this site can be reached from the internet.`}
+          </span>
+          <CopyButton value={`=IMPORTDATA("${csv}")`} label={T`Copy formula`} />
         </dd>
         <dt>Power BI</dt>
         <dd>{T`Get data → Web, then paste the CSV link.`}</dd>
         <dt>{T`A script`}</dt>
-        <dd><code>{`curl "${csv}"`}</code></dd>
+        <dd>
+          <span><code>curl "…"</code></span>
+          <CopyButton value={`curl "${csv}"`} label={T`Copy command`} />
+        </dd>
       </dl>
     </div>
+  )
+}
+
+/** A saved query's link, who can read through it, and how to use it: the body shared by the save dialog and the list. */
+export function QueryLinkDetails({ query }: { query: SavedQuery }) {
+  return (
+    <>
+      <QueryLink query={query} />
+      <p className="dim">{T`Anyone with this link can read this result, and nothing else. No sign-in is needed.`}</p>
+      <LinkRecipes query={query} />
+    </>
   )
 }
 
@@ -144,9 +198,7 @@ export function SaveQueryDialog({ sessionId, resultId, suggestedName, onClose }:
         {saved ? (
           <>
             <p>{T`“${saved.name}” is saved. This link returns its current result every time it is opened:`}</p>
-            <QueryLink query={saved} />
-            <p>{T`Anyone with this link can read this result, and nothing else. No sign-in is needed.`}</p>
-            <LinkRecipes query={saved} />
+            <QueryLinkDetails query={saved} />
             <p>
               {T`It is listed on the Explore page, where its link can be replaced and it can be deleted:`}{" "}
               <a href="#/explore">{T`Saved queries`}</a>

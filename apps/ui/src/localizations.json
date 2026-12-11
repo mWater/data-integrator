@@ -7471,51 +7471,6 @@
     },
     {
       "_base": "en",
-      "en": "Answers saved for other systems. Each has a link that returns its current result as CSV or JSON, with no sign-in: anyone holding a link can read that one result.",
-      "fr": "Réponses enregistrées pour d’autres systèmes. Chacune a un lien qui renvoie son résultat actuel en CSV ou JSON, sans connexion : quiconque détient un lien peut lire ce résultat, et lui seul.",
-      "pt": "Respostas salvas para outros sistemas. Cada uma tem um link que devolve o resultado atual em CSV ou JSON, sem iniciar sessão: quem tiver um link pode ler esse resultado, e só esse.",
-      "es": "Respuestas guardadas para otros sistemas. Cada una tiene un enlace que devuelve su resultado actual en CSV o JSON, sin iniciar sesión: quien tenga un enlace puede leer ese resultado, y solo ese.",
-      "mg": "Valiny voatahiry ho an'ny rafitra hafa. Samy manana rohy mamerina ny vokany ankehitriny amin'ny CSV na JSON, tsy mila fidirana: izay manana ny rohy dia afaka mamaky io vokatra iray io ihany.",
-      "sw": "Majibu yaliyohifadhiwa kwa ajili ya mifumo mingine. Kila moja lina kiungo kinachorudisha matokeo yake ya sasa kama CSV au JSON, bila kuingia: yeyote mwenye kiungo anaweza kusoma matokeo hayo pekee."
-    },
-    {
-      "_base": "en",
-      "en": "Answers saved for other systems. An editor or administrator can give you the link to one.",
-      "fr": "Réponses enregistrées pour d’autres systèmes. Un éditeur ou un administrateur peut vous donner le lien de l’une d’elles.",
-      "pt": "Respostas salvas para outros sistemas. Um editor ou administrador pode dar-lhe o link de uma delas.",
-      "es": "Respuestas guardadas para otros sistemas. Un editor o administrador puede darle el enlace de una de ellas.",
-      "mg": "Valiny voatahiry ho an'ny rafitra hafa. Ny mpanova na ny mpitantana dia afaka manome anao ny rohin'ny iray amin'izy ireo.",
-      "sw": "Majibu yaliyohifadhiwa kwa ajili ya mifumo mingine. Mhariri au msimamizi anaweza kukupa kiungo cha mojawapo."
-    },
-    {
-      "_base": "en",
-      "en": "Link last used {0}",
-      "fr": "Dernière utilisation du lien : {0}",
-      "pt": "Link usado pela última vez em {0}",
-      "es": "Último uso del enlace: {0}",
-      "mg": "Fampiasana farany ny rohy: {0}",
-      "sw": "Kiungo kilitumika mara ya mwisho {0}"
-    },
-    {
-      "_base": "en",
-      "en": "Link not used yet",
-      "fr": "Lien pas encore utilisé",
-      "pt": "Link ainda não usado",
-      "es": "Enlace aún no utilizado",
-      "mg": "Mbola tsy nampiasaina ny rohy",
-      "sw": "Kiungo bado hakijatumika"
-    },
-    {
-      "_base": "en",
-      "en": "How to use it",
-      "fr": "Comment l’utiliser",
-      "pt": "Como usar",
-      "es": "Cómo usarlo",
-      "mg": "Fomba fampiasana azy",
-      "sw": "Jinsi ya kukitumia"
-    },
-    {
-      "_base": "en",
       "en": "Replace link",
       "fr": "Remplacer le lien",
       "pt": "Substituir o link",
@@ -7648,6 +7603,69 @@
       "es": "Conserva la consulta de esta respuesta con un nombre y le da un enlace. El enlace devuelve el resultado actual de la consulta a una hoja de cálculo o a otro sistema; la consulta se ejecuta de nuevo cada vez.",
       "mg": "Mitahiry ny fangatahan'ity valiny ity amin'ny anarana iray ary manome rohy azy. Ny rohy dia mamerina ny vokatry ny fangatahana ankehitriny any amin'ny tableur na rafitra hafa; averina alefa isaky ny mandeha ny fangatahana.",
       "sw": "Huhifadhi hoja ya jibu hili kwa jina na kuipa kiungo. Kiungo hurudisha matokeo ya sasa ya hoja kwa lahajedwali au mfumo mwingine; hoja huendeshwa tena kila mara."
+    },
+    {
+      "_base": "en",
+      "en": "Link last used",
+      "fr": "Dernière utilisation du lien",
+      "pt": "Último uso do link",
+      "es": "Último uso del enlace",
+      "mg": "Fampiasana farany ny rohy",
+      "sw": "Kiungo kilitumika mwisho"
+    },
+    {
+      "_base": "en",
+      "en": "Saved {0} by {1}",
+      "fr": "Enregistrée le {0} par {1}",
+      "pt": "Salva em {0} por {1}",
+      "es": "Guardada el {0} por {1}",
+      "mg": "Notehirizin'i {1} tamin'ny {0}",
+      "sw": "Ilihifadhiwa {0} na {1}"
+    },
+    {
+      "_base": "en",
+      "en": "Saved {0}",
+      "fr": "Enregistrée le {0}",
+      "pt": "Salva em {0}",
+      "es": "Guardada el {0}",
+      "mg": "Voatahiry tamin'ny {0}",
+      "sw": "Ilihifadhiwa {0}"
+    },
+    {
+      "_base": "en",
+      "en": "Download CSV",
+      "fr": "Télécharger le CSV",
+      "pt": "Baixar CSV",
+      "es": "Descargar CSV",
+      "mg": "Ampidino ny CSV",
+      "sw": "Pakua CSV"
+    },
+    {
+      "_base": "en",
+      "en": "Copy link",
+      "fr": "Copier le lien",
+      "pt": "Copiar o link",
+      "es": "Copiar el enlace",
+      "mg": "Adikao ny rohy",
+      "sw": "Nakili kiungo"
+    },
+    {
+      "_base": "en",
+      "en": "Copy formula",
+      "fr": "Copier la formule",
+      "pt": "Copiar a fórmula",
+      "es": "Copiar la fórmula",
+      "mg": "Adikao ny raikipohy",
+      "sw": "Nakili fomula"
+    },
+    {
+      "_base": "en",
+      "en": "Copy command",
+      "fr": "Copier la commande",
+      "pt": "Copiar o comando",
+      "es": "Copiar el comando",
+      "mg": "Adikao ny baiko",
+      "sw": "Nakili amri"
     }
   ],
   "unused": []
