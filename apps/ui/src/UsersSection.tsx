@@ -6,6 +6,7 @@ import {
   AdminUser,
   createUser,
   listUsers,
+  removeUser,
   resetUserPassword,
   setUserDisabled,
   setUserRole,
@@ -41,7 +42,7 @@ interface PendingConfirm {
   run: () => void
 }
 
-/** Light confirmation dialog for reversible user actions. */
+/** Light confirmation dialog for user actions. */
 function ConfirmAction({ confirm, onCancel }: { confirm: PendingConfirm; onCancel: () => void }) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -114,7 +115,7 @@ function PasswordRevealDialog({ email, password, onClose }: { email: string; pas
   )
 }
 
-/** Admin management of the deployment's users: add, reset, role, disable. */
+/** Admin management of the deployment's users: add, reset, role, disable, remove. */
 export function UsersSection({ currentUser }: { currentUser: User }) {
   const [users, setUsers] = useState<AdminUser[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -123,6 +124,7 @@ export function UsersSection({ currentUser }: { currentUser: User }) {
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null)
   const [reveal, setReveal] = useState<{ email: string; password: string } | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   function reload() {
     listUsers().then(
@@ -136,6 +138,7 @@ export function UsersSection({ currentUser }: { currentUser: User }) {
   /** Runs a mutation with shared error handling, then refreshes the list. */
   async function mutate(action: () => Promise<unknown>) {
     setError(null)
+    setNotice(null)
     setBusy(true)
     try {
       await action()
@@ -185,12 +188,33 @@ export function UsersSection({ currentUser }: { currentUser: User }) {
     })
   }
 
+  function confirmRemove(u: AdminUser) {
+    setConfirm({
+      title: T`Remove user`,
+      body: T`Remove ${u.email}? Their email address, password, API tokens and AI chats are deleted. What they saved stays, with no author shown. This cannot be undone.`,
+      actionLabel: T`Remove`,
+      danger: true,
+      run: () => {
+        setConfirm(null)
+        void mutate(async () => {
+          const { sessionsKept } = await removeUser(u.id)
+          if (sessionsKept === 1) {
+            setNotice(T`${sessionsKept} AI session was kept because an integration or a run in progress depends on it. It is no longer linked to the account.`)
+          } else if (sessionsKept > 1) {
+            setNotice(T`${sessionsKept} AI sessions were kept because an integration or a run in progress depends on them. They are no longer linked to the account.`)
+          }
+        })
+      }
+    })
+  }
+
   return (
     <section className="users-section">
       <p className="dim">
-        {T`New and reset passwords are generated and shown once. Disabling a user keeps their history but blocks sign-in; there is no delete.`}
+        {T`New and reset passwords are generated and shown once. Disabling a user keeps their history and blocks sign-in. Removing a user also deletes their email address and AI chats, and cannot be undone.`}
       </p>
       {error && <div className="error">{error}</div>}
+      {notice && <p role="status">{notice}</p>}
       <form className="user-add-form" onSubmit={addUser}>
         <input
           type="email"
@@ -264,6 +288,11 @@ export function UsersSection({ currentUser }: { currentUser: User }) {
                             {T`Disable`}
                           </button>
                         )
+                      )}
+                      {!isSelf && (
+                        <button className="danger" disabled={busy} onClick={() => confirmRemove(u)}>
+                          {T`Remove`}
+                        </button>
                       )}
                     </div>
                   </td>

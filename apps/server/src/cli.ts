@@ -291,7 +291,7 @@ async function main(): Promise<number> {
         }
         if (sub === "list") {
           const users = await pool.query(
-            "SELECT email, role, disabled, created_at FROM app.users ORDER BY created_at"
+            "SELECT email, role, disabled, created_at FROM app.users WHERE removed_at IS NULL ORDER BY created_at"
           )
           for (const u of users.rows) {
             console.log(`${u.email}  ${u.role}${u.disabled ? "  (disabled)" : ""}`)
@@ -300,7 +300,7 @@ async function main(): Promise<number> {
         }
         if (sub === "token" && email) {
           const name = process.argv[5] ?? `cli-${new Date().toISOString().slice(0, 10)}`
-          const found = await pool.query("SELECT id FROM app.users WHERE email = $1", [email])
+          const found = await pool.query("SELECT id FROM app.users WHERE email = $1 AND removed_at IS NULL", [email])
           if (found.rows.length === 0) {
             console.error(`No user ${email}`)
             return 1
@@ -315,7 +315,7 @@ async function main(): Promise<number> {
           const result = await pool.query(
             `UPDATE app.users SET disabled = $2, updated_at = now(),
                last_active_at = CASE WHEN $2 THEN last_active_at ELSE now() END
-             WHERE email = $1`,
+             WHERE email = $1 AND removed_at IS NULL`,
             [email, sub === "disable"]
           )
           if ((result.rowCount ?? 0) === 0) {

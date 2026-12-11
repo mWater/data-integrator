@@ -393,7 +393,7 @@ export async function listFiles(
     `SELECT ${VERSION_COLUMNS.split(",").map(c => `v.${c.trim()}`).join(", ")}, u.email AS uploader_email,
             s.current_version_id = v.id AS is_current
      FROM app.file_versions v
-     LEFT JOIN app.users u ON u.id = v.uploaded_by
+     LEFT JOIN app.users u ON u.id = v.uploaded_by AND u.removed_at IS NULL
      LEFT JOIN app.file_slots s ON s.integration_id = v.integration_id AND s.slot_id = v.slot_id
      WHERE v.integration_id = $1
      ORDER BY v.slot_id, v.version DESC`,

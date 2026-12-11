@@ -2251,15 +2251,6 @@
     },
     {
       "_base": "en",
-      "en": "New and reset passwords are generated and shown once. Disabling a user keeps their history but blocks sign-in; there is no delete.",
-      "fr": "Les mots de passe nouveaux et réinitialisés sont générés et affichés une seule fois. Désactiver un utilisateur conserve son historique, mais bloque la connexion ; aucune suppression n’est possible.",
-      "pt": "Senhas novas e redefinidas são geradas e exibidas uma única vez. Desativar um usuário mantém o histórico, mas bloqueia o acesso; não é possível excluir.",
-      "es": "Las contraseñas nuevas y restablecidas se generan y se muestran una sola vez. Deshabilitar un usuario conserva su historial, pero bloquea el inicio de sesión; no se pueden eliminar usuarios.",
-      "mg": "Foronina sy aseho indray mandeha ny tenimiafina vaovao sy ny tenimiafina naverina. Ny fampiatoana mpampiasa dia mitahiry ny tantarany fa manakana azy tsy hiditra; tsy misy famafana.",
-      "sw": "Manenosiri mapya na yaliyowekwa upya huzalishwa na kuonyeshwa mara moja. Kulemaza mtumiaji huhifadhi historia yake lakini huzuia kuingia; hakuna chaguo la kufuta."
-    },
-    {
-      "_base": "en",
       "en": "Add User",
       "fr": "Ajouter un utilisateur",
       "pt": "Adicionar usuário",
@@ -7378,6 +7369,60 @@
       "es": "Hay {0} integraciones más que requieren atención",
       "mg": "Fampidirana {0} hafa no mila jerena",
       "sw": "Miunganisho {0} zaidi inahitaji kuangaliwa"
+    },
+    {
+      "_base": "en",
+      "en": "Remove user",
+      "fr": "Supprimer l’utilisateur",
+      "pt": "Remover usuário",
+      "es": "Eliminar usuario",
+      "mg": "Esory ny mpampiasa",
+      "sw": "Ondoa mtumiaji"
+    },
+    {
+      "_base": "en",
+      "en": "Remove {0}? Their email address, password, API tokens and AI chats are deleted. What they saved stays, with no author shown. This cannot be undone.",
+      "fr": "Supprimer {0} ? Son adresse e-mail, son mot de passe, ses jetons d’API et ses discussions avec l’IA seront supprimés. Ce que ce compte a enregistré est conservé, sans auteur affiché. Cette action est irréversible.",
+      "pt": "Remover {0}? O endereço de e-mail, a senha, os tokens de API e os chats de IA serão excluídos. O que a conta salvou permanece, sem autor indicado. Esta ação não pode ser desfeita.",
+      "es": "¿Eliminar a {0}? Se eliminarán su dirección de correo electrónico, su contraseña, sus tokens de API y sus chats de IA. Lo que guardó se conserva, sin autor indicado. Esta acción no se puede deshacer.",
+      "mg": "Esorina i {0}? Hofafana ny adiresy imailany, ny teny miafiny, ny token API-ny ary ny resaka AI nataony. Mijanona izay notehiriziny, tsy misy mpanoratra aseho. Tsy azo averina izany.",
+      "sw": "Uondoe {0}? Anwani yake ya barua pepe, nenosiri, tokeni za API na gumzo zake za AI zitafutwa. Alichohifadhi kitabaki, bila mwandishi kuonyeshwa. Kitendo hiki hakiwezi kutenduliwa."
+    },
+    {
+      "_base": "en",
+      "en": "Remove",
+      "fr": "Supprimer",
+      "pt": "Remover",
+      "es": "Eliminar",
+      "mg": "Esory",
+      "sw": "Ondoa"
+    },
+    {
+      "_base": "en",
+      "en": "{0} AI session was kept because an integration or a run in progress depends on it. It is no longer linked to the account.",
+      "fr": "{0} session d’IA a été conservée, car une intégration ou une exécution en cours en dépend. Elle n’est plus liée au compte.",
+      "pt": "{0} sessão de IA foi mantida porque uma integração ou uma execução em andamento depende dela. Ela não está mais vinculada à conta.",
+      "es": "Se conservó {0} sesión de IA porque una integración o una ejecución en curso depende de ella. Ya no está vinculada a la cuenta.",
+      "mg": "Notazonina ny fivoriana AI {0} satria misy fampidirana angona na fampandehanana mandeha miankina aminy. Tsy mifandray amin’ny kaonty intsony izy.",
+      "sw": "Kipindi {0} cha AI kimehifadhiwa kwa sababu muunganisho au utekelezaji unaoendelea unakitegemea. Hakihusishwi tena na akaunti."
+    },
+    {
+      "_base": "en",
+      "en": "{0} AI sessions were kept because an integration or a run in progress depends on them. They are no longer linked to the account.",
+      "fr": "{0} sessions d’IA ont été conservées, car une intégration ou une exécution en cours en dépend. Elles ne sont plus liées au compte.",
+      "pt": "{0} sessões de IA foram mantidas porque uma integração ou uma execução em andamento depende delas. Elas não estão mais vinculadas à conta.",
+      "es": "Se conservaron {0} sesiones de IA porque una integración o una ejecución en curso depende de ellas. Ya no están vinculadas a la cuenta.",
+      "mg": "Notazonina ny fivoriana AI {0} satria misy fampidirana angona na fampandehanana mandeha miankina aminy. Tsy mifandray amin’ny kaonty intsony izy ireo.",
+      "sw": "Vipindi {0} vya AI vimehifadhiwa kwa sababu muunganisho au utekelezaji unaoendelea unavitegemea. Havihusishwi tena na akaunti."
+    },
+    {
+      "_base": "en",
+      "en": "New and reset passwords are generated and shown once. Disabling a user keeps their history and blocks sign-in. Removing a user also deletes their email address and AI chats, and cannot be undone.",
+      "fr": "Les mots de passe nouveaux et réinitialisés sont générés et affichés une seule fois. Désactiver un utilisateur conserve son historique et bloque la connexion. Supprimer un utilisateur efface en plus son adresse e-mail et ses discussions avec l’IA, et cette action est irréversible.",
+      "pt": "Senhas novas e redefinidas são geradas e exibidas uma única vez. Desativar um usuário mantém o histórico e bloqueia o acesso. Remover um usuário também exclui o endereço de e-mail e os chats de IA, e não pode ser desfeito.",
+      "es": "Las contraseñas nuevas y restablecidas se generan y se muestran una sola vez. Deshabilitar un usuario conserva su historial y bloquea el inicio de sesión. Eliminar un usuario borra además su dirección de correo electrónico y sus chats de IA, y no se puede deshacer.",
+      "mg": "Foronina sy aseho indray mandeha ny tenimiafina vaovao sy ny tenimiafina naverina. Ny fampiatoana mpampiasa dia mitahiry ny tantarany sy manakana azy tsy hiditra. Ny fanesorana mpampiasa kosa dia mamafa koa ny adiresy imailany sy ny resaka AI nataony, ary tsy azo averina.",
+      "sw": "Manenosiri mapya na yaliyowekwa upya huzalishwa na kuonyeshwa mara moja. Kulemaza mtumiaji huhifadhi historia yake na huzuia kuingia. Kumwondoa mtumiaji pia hufuta anwani yake ya barua pepe na gumzo zake za AI, na hakuwezi kutenduliwa."
     }
   ],
   "unused": []

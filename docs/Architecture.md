@@ -439,7 +439,9 @@ encodings of it.
 
 - Local accounts with roles (admin, editor, viewer), scrypt password hashes, lockout
   after repeated failures, no default credentials. A password change or reset ends
-  the user's other sessions.
+  the user's other sessions. An admin can disable an account, which keeps it, or
+  remove it, which erases its email address and password and deletes its sessions,
+  tokens and AI sessions while keeping what it saved (`removeAccount` in `users.ts`).
 - Optional account policy (Settings, admins): password expiry, enforced at sign-in
   with a forced change, and disabling of accounts inactive for N days, by the daily
   housekeeping sweep. Both are off by default, following NIST SP 800-63B; the sweep

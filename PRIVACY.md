@@ -19,13 +19,13 @@ what.
 
 | What | Where | Kept |
 |---|---|---|
-| Account: email address, password hash, role, time of last activity, when the AI notice was accepted | Database | Not removed. An administrator can disable an account, which ends its sessions and stops its tokens, but the application has no function that deletes one: the row stays, so that what the account saved remains attributed |
+| Account: email address, password hash, role, time of last activity, when the AI notice was accepted | Database | Until an administrator removes the account. Removal erases the email address and password and deletes the account's sessions, tokens and AI sessions; what the account saved stays, with no author shown. Disabling an account blocks sign-in and keeps everything |
 | Sign-in sessions: a hash of the session cookie and its expiry | Database | 30 days, or until sign-out or the account being disabled; a password change ends the account's other sessions |
 | API tokens: a hash of the token, its label, when it was last used | Database | Until the owner revokes it or it expires |
 | Attribution: who installed an integration, saved a version of an integration or dashboard, made a dashboard public, or uploaded a file | Database | With the record it describes |
 | Uploaded files: the original filename, and the file itself | Database and file store | Until an administrator purges the version or the integration is deleted. Viewers do not see filenames or uploaders, since both can name a person |
-| AI sessions: the messages a user typed, the model's replies, and what the model was shown (samples of query results, output of test code) | Database | Until the user or an administrator deletes the session |
-| AI usage: tokens used per user per day | Database | Not removed |
+| AI sessions: the messages a user typed, the model's replies, and what the model was shown (samples of query results, output of test code) | Database | Until the user or an administrator deletes the session, or the account is removed. The design session of an installed integration stays with the integration, and loses its link to the account when the account is removed |
+| AI usage: tokens used per user per day | Database | Until the account is removed, when its counts are added to a total that belongs to no user |
 | Security event log: sign-in attempts and every change made through the API, with the email address, the network address and the time | The server's system log | As the operator's log settings say; the application does not remove them |
 | Run logs and received webhook events | Database | Run logs 90 days; a webhook event 30 days after it arrived, once a run has read it |
 
@@ -109,7 +109,10 @@ long run logs are kept, and the choice of where an AI model runs, including
 not using one.
 
 A request from a person about their data (to see it, correct it or have it
-removed) goes to the institution that runs the deployment.
+removed) goes to the institution that runs the deployment. An administrator
+removes a person's account under Settings, Manage Users. The security event log is
+outside the application, so entries that name the account stay in it for as
+long as the operator's log settings keep them.
 
 ## Content
 

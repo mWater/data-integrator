@@ -485,6 +485,15 @@ export function resetUserPassword(id: string): Promise<{ password: string }> {
   return request(`/api/users/${id}/password`, { method: "POST" })
 }
 
+/**
+ * Removes a user's account (admin): the email address, password, tokens and
+ * AI sessions go, and what the account saved stays. `sessionsKept` counts AI
+ * sessions that stay without their link to the account.
+ */
+export function removeUser(id: string): Promise<{ sessionsDeleted: number; sessionsKept: number }> {
+  return request(`/api/users/${id}`, { method: "DELETE" })
+}
+
 /** Changes a user's role (admin). */
 export function setUserRole(id: string, role: AdminUser["role"]): Promise<{ user: AdminUser }> {
   return request(`/api/users/${id}/role`, jsonBody("PUT", { role }))

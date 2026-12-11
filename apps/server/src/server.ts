@@ -95,7 +95,7 @@ import { actorFields, auditWrite, logSecurityEvent, originFields } from "./secur
 import { AiRuntime, aiSettingsView, buildModel, parseAiConfig, saveAiConfig, testModel } from "./aiSettings.js"
 import { SUPPORTED_LOCALES } from "@data-integrator/definitions"
 import { catalogTranslationStatus, startCatalogTranslation, translateDefinition, wrapDefinitionStrings } from "./localizeCatalog.js"
-import { createManagedUser, listUsers, resetPassword, setDisabled, setRole } from "./users.js"
+import { createManagedUser, listUsers, removeAccount, resetPassword, setDisabled, setRole } from "./users.js"
 
 /** Static assets directory (demo map page). */
 const STATIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "static")
@@ -203,7 +203,8 @@ export function createApiServer(
       const live = ai === null || ai.configured()
       const model = ai?.configured() ? ai.model : null
       await route(pool, tiles, live ? agent : null, runs, store, live ? dashboardAgent : null, basemap, uiDist, libraryPath,
-        live ? assistantAgent : null, ai?.provider ?? null, viteDevUrl, model, files, ai, req, res)
+        live ? assistantAgent : null, ai?.provider ?? null, viteDevUrl, model, files, ai, req, res,
+        [agent, dashboardAgent, assistantAgent].filter((service): service is AgentService => service !== null))
     } catch (err) {
       if (!res.headersSent) res.writeHead(err instanceof ClientError ? err.status : 500, { "content-type": "application/json" })
       res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }))
@@ -263,7 +264,8 @@ async function route(
   files: FileApiOptions | null,
   ai: AiRuntime | null,
   req: IncomingMessage,
-  res: ServerResponse
+  res: ServerResponse,
+  sessionServices: AgentService[]
 ): Promise<void> {
   const url = req.url ?? "/"
   const [pathname, search] = url.split("?")
@@ -723,11 +725,24 @@ async function route(
     return
   }
 
-  // User management: list/add, and per-user reset/role/disable — admins only
+  // User management: list/add, per-user reset/role/disable, and removal — admins only
   const userActionMatch = pathname.match(/^\/api\/users\/([0-9a-f-]{36})\/(password|role|disabled)$/)
-  if (pathname === "/api/users" || userActionMatch) {
+  const userMatch = pathname.match(/^\/api\/users\/([0-9a-f-]{36})$/)
+  if (pathname === "/api/users" || userActionMatch || (userMatch && req.method === "DELETE")) {
     if (user.role !== "admin") {
       json(res, 403, { error: "Only admins can manage users" })
+      return
+    }
+    if (userMatch) {
+      if (userMatch[1] === user.id) {
+        json(res, 400, { error: "You cannot remove your own account" })
+        return
+      }
+      // Every session service, whether or not AI is on: removal deletes data and calls no model
+      const result = await removeAccount(pool, userMatch[1], sessionServices)
+      if (result.ok) json(res, 200, { sessionsDeleted: result.sessionsDeleted, sessionsKept: result.sessionsKept })
+      else if (result.reason === "not-found") json(res, 404, { error: "no such user" })
+      else json(res, 409, { error: "Cannot remove the last active admin" })
       return
     }
     if (pathname === "/api/users") {
