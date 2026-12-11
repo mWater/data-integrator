@@ -29,6 +29,7 @@ import { DashboardFrame, fetchTileBytes } from "./DashboardFrame.js"
 import { CredentialsCard, RequestedSecret } from "./CredentialsCard.js"
 import { Markdown } from "./Markdown.js"
 import { Transcript } from "./Transcript.js"
+import { SaveQueryContext } from "./saveQuery.js"
 import { StatePanel } from "./StatePanel.js"
 import { localizeData } from "./localization.js"
 import { leaveTo, setLeaveGuard } from "./navGuard.js"
@@ -551,6 +552,8 @@ export function SessionView({ sessionId, canDesign, isAdmin = false, userId }: S
   const dashState = isDashboard ? (detail.state as DashboardAgentState) : null
   const build = dashState?.build && dashState.build.ok ? dashState.build : null
   const assistantResults = isAssistant ? (detail.state as AssistantState)?.results : undefined
+  // Editors and admins can save an answer's query for other systems to call
+  const saveFrom = isAssistant && canDesign ? { sessionId } : null
   const title = isAssistant
     ? detail.firstMessage || T`New question`
     : isDashboard
@@ -623,14 +626,16 @@ export function SessionView({ sessionId, canDesign, isAdmin = false, userId }: S
           </span>
         </div>
         <div className="messages">
-          <Transcript
-            messages={frozenRef.current != null ? detail.messages.slice(0, frozenRef.current) : detail.messages}
-            hideTrailingQuestion={question != null || secretRequest != null}
-            results={assistantResults}
-          />
-          {toLiveGroups(live).map((group, i) => (
-            <LiveBlock key={i} items={group} results={assistantResults} />
-          ))}
+          <SaveQueryContext.Provider value={saveFrom}>
+            <Transcript
+              messages={frozenRef.current != null ? detail.messages.slice(0, frozenRef.current) : detail.messages}
+              hideTrailingQuestion={question != null || secretRequest != null}
+              results={assistantResults}
+            />
+            {toLiveGroups(live).map((group, i) => (
+              <LiveBlock key={i} items={group} results={assistantResults} />
+            ))}
+          </SaveQueryContext.Provider>
           {busy && !live.some(i => i.kind === "tool" && i.open) && (
             <div className="thinking">
               <span className="spinner" />

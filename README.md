@@ -40,7 +40,9 @@ implementation of the vendor-neutral architecture in
 - **Access.** Local accounts with admin, editor and viewer roles; personal
   access tokens for the API; tables as JSON, CSV or GeoJSON; agent-designed
   dashboards over frozen, parameterized SQL, optionally public; Explore for
-  questions answered with tables, charts and maps that show their SQL.
+  questions answered with tables, charts and maps that show their SQL; an
+  answer's query can be saved, which gives a link that returns its current
+  result to a spreadsheet or another system.
 - **Operations.** Daily AI token caps, snapshot retention, housekeeping of
   logs and scratch data, disk guards, and a web UI in English, French,
   Portuguese, Spanish, Malagasy and Kiswahili.

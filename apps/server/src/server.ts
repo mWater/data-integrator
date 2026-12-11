@@ -45,6 +45,19 @@ import {
 import { RasterStore } from "./rasterStore.js"
 import { getRun, listTables, parseRowsQuery, queryRows, rowsToCsv, rowsToGeoJson } from "./queryApi.js"
 import {
+  deleteSavedQuery,
+  getSavedQuery,
+  isLinkKey,
+  listSavedQueries,
+  noteLinkFetched,
+  replaceSavedQueryLink,
+  runSavedQuery,
+  SavedQuery,
+  SAVED_QUERY_NAME_MAX,
+  saveQueryFromAnswer,
+  withoutLink
+} from "./savedQueries.js"
+import {
   canViewDashboard,
   deleteDashboard,
   executeDashboardQuery,
@@ -226,6 +239,38 @@ export function createApiServer(
 }
 
 
+/** The rows of one saved query: the address its link points at. */
+const SAVED_QUERY_ROWS_PATH = /^\/api\/queries\/([a-z][a-z0-9_]*)\/rows$/
+
+/**
+ * Runs a saved query and answers with its current rows as JSON or CSV.
+ * Returns whether rows were sent; a bad format or a query that can no longer
+ * run is answered 400 with the reason.
+ */
+async function sendSavedQueryRows(pool: pg.Pool, res: ServerResponse, query: SavedQuery, formatParam: string | null): Promise<boolean> {
+  const format = formatParam ?? "json"
+  if (format !== "json" && format !== "csv") {
+    json(res, 400, { error: "format must be json or csv" })
+    return false
+  }
+  let result
+  try {
+    result = await runSavedQuery(pool, query)
+  } catch (err) {
+    json(res, 400, { error: err instanceof Error ? err.message : String(err) })
+    return false
+  }
+  // The result is live, and behind a link it is private to whoever holds it: nothing in between may keep a copy
+  if (format === "csv") {
+    res.writeHead(200, { "content-type": "text/csv", "cache-control": "no-store" })
+    res.end(rowsToCsv({ ...result, geometryColumns: [] }))
+  } else {
+    res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" })
+    res.end(JSON.stringify(result))
+  }
+  return true
+}
+
 /** The user each request authenticated as, for the security log's write events. */
 const requestUsers = new WeakMap<IncomingMessage, AuthUser>()
 
@@ -289,6 +334,20 @@ async function route(
     const spec = await readFile(path.join(STATIC_DIR, "openapi.json"))
     res.writeHead(200, { "content-type": "application/json" })
     res.end(spec)
+    return
+  }
+
+  // A saved query's link: the key in it is the credential, so no session
+  // applies. It opens that one query's rows and nothing else; an unknown
+  // query and a wrong or replaced key are refused alike
+  const linkMatch = pathname.match(SAVED_QUERY_ROWS_PATH)
+  if (linkMatch && req.method === "GET" && searchParams.has("key")) {
+    const query = await getSavedQuery(pool, linkMatch[1])
+    if (!query || !isLinkKey(query, searchParams.get("key") ?? "")) {
+      json(res, 401, { error: "This link is not valid: it may have been replaced, or its query deleted" })
+      return
+    }
+    if (await sendSavedQueryRows(pool, res, query, searchParams.get("format"))) await noteLinkFetched(pool, query.id)
     return
   }
 
@@ -899,6 +958,75 @@ async function route(
     const run = UUID.test(runInfoMatch[1]) ? await getRun(pool, runInfoMatch[1], { redact: user.role === "viewer" }) : null
     if (!run) json(res, 404, { error: "unknown run" })
     else json(res, 200, run)
+    return
+  }
+
+  // Saved queries: an Explore answer's SQL kept under a name, with rows any
+  // account can fetch. Saving, deleting and the link (seeing it, replacing
+  // it) need editor or admin; the SQL comes from the stored answer, never
+  // from the request
+  const forReader = (query: SavedQuery): SavedQuery => (user.role === "viewer" ? withoutLink(query) : query)
+  if (pathname === "/api/queries") {
+    if (req.method === "POST") {
+      if (user.role === "viewer") {
+        json(res, 403, { error: "Viewers cannot save queries" })
+        return
+      }
+      const body = await readJsonBody(req)
+      const sessionId = String(body.sessionId ?? "")
+      const saved = UUID.test(sessionId)
+        ? await saveQueryFromAnswer(pool, { sessionId, resultId: String(body.resultId ?? "") }, String(body.name ?? ""), {
+            id: user.id,
+            anyChat: user.role === "admin"
+          })
+        : "no-answer"
+      if (saved === "bad-name") {
+        json(res, 400, { error: `A name of at most ${SAVED_QUERY_NAME_MAX} characters is required` })
+      } else if (saved === "no-answer") {
+        json(res, 404, { error: "No such Explore result to save" })
+      } else {
+        json(res, 201, { query: saved })
+      }
+      return
+    }
+    if (req.method === "GET") {
+      json(res, 200, { queries: (await listSavedQueries(pool)).map(forReader) })
+      return
+    }
+  }
+  const savedQueryLinkMatch = pathname.match(/^\/api\/queries\/([a-z][a-z0-9_]*)\/link$/)
+  if (savedQueryLinkMatch && req.method === "POST") {
+    if (user.role === "viewer") {
+      json(res, 403, { error: "Viewers cannot replace a saved query's link" })
+      return
+    }
+    const query = await replaceSavedQueryLink(pool, savedQueryLinkMatch[1])
+    if (query) json(res, 200, { query })
+    else json(res, 404, { error: "unknown query" })
+    return
+  }
+  const savedQueryMatch = pathname.match(/^\/api\/queries\/([a-z][a-z0-9_]*)(\/rows)?$/)
+  if (savedQueryMatch && (req.method === "GET" || (req.method === "DELETE" && !savedQueryMatch[2]))) {
+    const [, queryId, wantsRows] = savedQueryMatch
+    if (req.method === "DELETE") {
+      if (user.role === "viewer") {
+        json(res, 403, { error: "Viewers cannot delete saved queries" })
+        return
+      }
+      if (await deleteSavedQuery(pool, queryId)) json(res, 200, { ok: true })
+      else json(res, 404, { error: "unknown query" })
+      return
+    }
+    const query = await getSavedQuery(pool, queryId)
+    if (!query) {
+      json(res, 404, { error: "unknown query" })
+      return
+    }
+    if (!wantsRows) {
+      json(res, 200, { query: forReader(query) })
+      return
+    }
+    await sendSavedQueryRows(pool, res, query, searchParams.get("format"))
     return
   }
 

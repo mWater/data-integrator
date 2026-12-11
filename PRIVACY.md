@@ -22,7 +22,7 @@ what.
 | Account: email address, password hash, role, time of last activity, when the AI notice was accepted | Database | Until an administrator removes the account. Removal erases the email address and password and deletes the account's sessions, tokens and AI sessions; what the account saved stays, with no author shown. Disabling an account blocks sign-in and keeps everything |
 | Sign-in sessions: a hash of the session cookie and its expiry | Database | 30 days, or until sign-out or the account being disabled; a password change ends the account's other sessions |
 | API tokens: a hash of the token, its label, when it was last used | Database | Until the owner revokes it or it expires |
-| Attribution: who installed an integration, saved a version of an integration or dashboard, made a dashboard public, or uploaded a file | Database | With the record it describes |
+| Attribution: who installed an integration, saved a version of an integration or dashboard, saved a query, made a dashboard public, or uploaded a file | Database | With the record it describes |
 | Uploaded files: the original filename, and the file itself | Database and file store | Until an administrator purges the version or the integration is deleted. Viewers do not see filenames or uploaders, since both can name a person |
 | AI sessions: the messages a user typed, the model's replies, and what the model was shown (samples of query results, output of test code) | Database | Until the user or an administrator deletes the session, or the account is removed. The design session of an installed integration stays with the integration, and loses its link to the account when the account is removed |
 | AI usage: tokens used per user per day | Database | Until the account is removed, when its counts are added to a total that belongs to no user |
@@ -90,6 +90,11 @@ these:
 - **Public dashboards.** A dashboard is private until an administrator makes
   it public.
 - **API tokens.** Whoever holds a token can do what its user can.
+- **Saved query links.** An editor or administrator can save the query behind
+  an Explore answer, which gives it a link. Whoever holds the link can read
+  that query's current result without signing in, until the link is replaced
+  or the query deleted. The Explore page lists every saved query and when its
+  link was last used.
 
 Two kinds of request leave the server without carrying its data.
 Integrations fetch from the publishers of the data they load, with the

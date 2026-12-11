@@ -276,6 +276,15 @@ Public dashboards reach only people who pass the proxy. The session cookie
 (`di_session`, host-only, `HttpOnly`, `SameSite=Lax`) does not clash with the
 proxy's own cookie.
 
+### Saved query links
+
+A saved query's link carries its key in the URL
+(`/api/queries/<id>/rows?key=<key>`; see [API](API.md#saved-queries)), so the
+key appears in the reverse proxy's access log. Protect that log as you would
+a credential, or leave the query string out of it. A link that has been seen
+where it should not be is replaced on the Explore page, which stops the old
+one at once. The application's own security event log drops query strings.
+
 ### Controls for webhook senders
 
 A webhook sender presents its integration's token, in a header

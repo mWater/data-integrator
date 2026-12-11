@@ -731,6 +731,33 @@ table.users tbody tr:hover { background: none }
   border: 1px solid var(--control-border); border-radius: 6px; background: var(--inset);
 }
 
+/* A saved query's link: the format choice, the link on one line (cut short, since it is copied and not read), its copy button */
+.query-link { display: flex; gap: 8px; align-items: center }
+.query-link-format { display: flex; gap: 4px; flex: none }
+.query-link-format button { padding: 5px 9px; font-size: 12px }
+.query-link code.query-link-value {
+  flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12.5px; padding: 7px 10px;
+  border: 1px solid var(--control-border); border-radius: 6px; background: var(--inset);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.copy-button { flex: none; padding: 5px 10px; font-size: 13px; white-space: nowrap }
+/* The few steps for each place a link goes */
+.link-recipes h3 { margin: 0 0 6px; font-size: 13.5px }
+.link-recipes dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 0; font-size: 13px; line-height: 1.5 }
+.link-recipes dt { font-weight: 600 }
+.link-recipes dd { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; margin: 0; min-width: 0 }
+
+/* The dialogs of a saved query: wide enough for its link on one line */
+.confirm-dialog.save-query-dialog { width: min(640px, 92%); max-height: 92vh; overflow-y: auto }
+.save-query-dialog .block-sql { margin: 8px 0 0; overflow-wrap: anywhere }
+.save-query-dialog summary { cursor: pointer; width: fit-content; font-size: 13px; color: var(--ink-dim) }
+.save-query-dialog .confirm-actions { align-items: center }
+.save-query-dialog .confirm-actions .spacer { flex: 1 }
+/* The saved queries list: one line each; the row opens the query's dialog */
+table.saved-queries td.saved-query-name { width: 100% }
+table.saved-queries .link-button { padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-align: left; text-decoration: underline; cursor: pointer }
+table.saved-queries td.saved-query-when { white-space: nowrap; color: var(--ink-dim) }
+
 /* ---------------------------------------------------------------------------
    Home page. Two states: a welcome while no data has landed, and an
    action-first page once it has. Both share the card and panel atoms below.

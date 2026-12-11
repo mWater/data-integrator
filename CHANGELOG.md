@@ -7,6 +7,25 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- An Explore answer can be reused by another system. Explore answered a
+  question on the page and showed the query it ran, but another system could
+  not ask for the same data: it had to repeat the question to the assistant.
+  A table or chart in an answer now has an "API" action for editors and
+  administrators. It saves the block's query under a name and gives it a
+  link. The link returns the query's current result as CSV or JSON and needs
+  no sign-in, so it can be pasted into Excel, Google Sheets, Power BI or a
+  script as it is; the dialog and the list give the steps for each. Whoever
+  holds a link can read that one result and nothing else. The query runs
+  again on every request, read-only and under the limits of every stored
+  query (15 seconds, 10,000 rows), and needs no AI model. The saved SQL is
+  copied from the answer and a request cannot supply SQL. The Explore page
+  lists the saved queries: editors and administrators see each link and when
+  it was last used, and can replace a link, which stops the old one at once,
+  or delete the query; everyone sees the SQL each runs. A saved query stays
+  when its chat is deleted. See "Saved queries" in
+  [docs/API.md](docs/API.md), and "Saved query links" in
+  [docs/Deployment.md](docs/Deployment.md) for what the link means for proxy
+  logs. **Database change:** one migration, applied by `deploy/update.sh`.
 - An administrator can remove an account. An account could only be
   disabled, which kept its email address in the database for good. Under
   Settings, Manage Users, "Remove" erases the account's email address and password

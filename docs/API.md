@@ -1,9 +1,10 @@
 # API
 
-The programmatic interface to the harmonized dataset: tables, the raster
-catalog (including a STAC API), webhooks, integration files, and
+The programmatic interface to the harmonized dataset: tables, saved queries,
+the raster catalog (including a STAC API), webhooks, integration files, and
 integration export/import. Machine-readable contract: `GET /api/openapi.json`
-(public, no data). Everything here works with no AI configured.
+(public, no data). Everything here works with no AI configured, except saving
+a new query, which starts from an Explore answer.
 
 Examples use `$BASE` for the server origin (e.g. `http://127.0.0.1:8080`) and
 `$TOKEN` for a personal access token.
@@ -78,6 +79,8 @@ role. Every route below needs one of the two unless it says otherwise.
 | Read tables, layers, tiles, snapshots, STAC; view dashboards | yes | yes | yes |
 | Export integrations | yes | yes | yes |
 | Explore (plain-language questions) | yes | yes | yes |
+| List saved queries and fetch their rows | yes | yes | yes |
+| Save an Explore answer's query; see or replace a saved query's link; delete it | | yes | yes |
 | Design, install, run, schedule, pause, rename, import integrations | | yes | yes |
 | Upload, download, and run integration files; open design sessions | | yes | yes |
 | Read webhook URLs; see credential names | | yes | yes |
@@ -128,6 +131,64 @@ For maps of a table:
   table, source layer `features`, every column as a property. Built for
   display: geometry is simplified to the tile's resolution and each tile keeps
   at most 2048 features, largest first. Use `/rows` to extract data.
+
+## Saved queries
+
+A question answered in Explore can be kept as a link that returns the answer's
+current data. An editor or admin presses "API" on a table or chart of an
+Explore answer and names it; the query behind that block is saved and given a
+link. The query runs again on every request, read-only and with no AI model
+involved, so the result follows the data. The Explore page lists the saved
+queries, with each one's link and the steps for Excel, Google Sheets, Power BI
+and a script.
+
+**The link.** A saved query has a key, and the link carries it:
+`/api/queries/<id>/rows?format=csv&key=<key>`. A request with the key needs no
+sign-in and no token, so the link can be pasted into a spreadsheet or another
+system as it is. The key opens that one query's rows and nothing else. Treat
+the link as a secret: whoever holds it can read the result until the link is
+replaced or the query deleted. Editors and admins see every saved query's
+link; viewers do not.
+
+- `GET /api/queries/:id/rows` - the query's current result. With `key`, no
+  sign-in is needed; without it, any account or personal access token.
+  `format`: `json` (default, `{columns, rows}`) or `csv`. There are no other
+  parameters: the query is exactly what was saved. Values are those the SQL
+  returns: numbers as JSON numbers, timestamps as ISO 8601 in UTC. Limits are
+  those of every stored query: 15 seconds, and at most 10,000 rows (a larger
+  result is refused, not cut short). The response is `Cache-Control:
+  no-store`. 401 for a wrong or replaced key, or a deleted query's link; 400
+  with the reason when the query can no longer run, for example because a
+  table it reads was removed.
+- `GET /api/queries` - `{queries}`, each `{id, name, sql, createdBy,
+  createdAt, linkKey, lastFetchedAt}`. `createdBy` is the email of who saved
+  it, null when that account has been removed. `linkKey` is null for a viewer.
+  `lastFetchedAt` is when the rows were last fetched with the key, null when
+  never.
+- `GET /api/queries/:id` - `{query}`: one saved query.
+- `POST /api/queries` `{sessionId, resultId, name}` (editor, admin) - saves the
+  query behind one result of an Explore chat (`resultId` is the result's id
+  within the chat, such as `q3`). The SQL is always taken from the stored
+  answer; a request cannot supply SQL. The chat must be the caller's own, or
+  any chat for an admin. `name` is at most 100 characters. Returns 201
+  `{query}`; the id is made from the name (`Monthly rainfall by district`
+  becomes `monthly_rainfall_by_district`, with `_2`, `_3` when taken) and does
+  not change. 404 when there is no such result for the caller to save.
+- `POST /api/queries/:id/link` (editor, admin) - gives the query a new key and
+  returns `{query}` with it. The old link stops answering at once.
+- `DELETE /api/queries/:id` (editor, admin) - deletes a saved query; its link
+  stops answering.
+
+A saved query stays when the chat it came from is deleted. To change one,
+ask Explore for the changed answer, save that, and delete the old one.
+
+```sh
+# The current result of a saved query, as CSV, with its link
+curl "$BASE/api/queries/monthly_rainfall_by_district/rows?format=csv&key=$KEY"
+
+# The same with a personal access token in place of the key
+curl -H "Authorization: Bearer $TOKEN" "$BASE/api/queries/monthly_rainfall_by_district/rows?format=csv"
+```
 
 ## Raster catalog
 

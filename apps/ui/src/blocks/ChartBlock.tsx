@@ -28,7 +28,7 @@ export function ChartBlock({ spec, result }: ChartBlockProps) {
     return out
   })
   return (
-    <BlockShell title={spec.title} sql={result.sql}>
+    <BlockShell title={spec.title} sql={result.sql} resultId={spec.resultId}>
       <Chart
         type={spec.type}
         data={rows}

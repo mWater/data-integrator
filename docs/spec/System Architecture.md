@@ -404,7 +404,11 @@ flowchart LR
 - **AI assistant.** Conversational access for non-technical users: questions
   in plain language are answered by read-only SQL the assistant writes and
   runs under the analytical role (4.4), with results shown as tables,
-  charts, and maps, and the generated query available for inspection.
+  charts, and maps, and the generated query available for inspection. An
+  editor or admin can save the query behind an answer under a name; the API
+  then returns its current result as JSON or CSV through a link that carries
+  its own key, so a spreadsheet or another system can reuse the answer
+  without the assistant and without an account.
 
 ### 3.7 AI pipeline designer
 
@@ -544,8 +548,8 @@ flowchart LR
 
 | Capability | viewer | editor | admin |
 |---|---|---|---|
-| Read data, layers, tiles, catalog; view dashboards; Explore; export integrations | yes | yes | yes |
-| Design, install, run, schedule and import integrations; build dashboards | | yes | yes |
+| Read data, layers, tiles, catalog; view dashboards; Explore; fetch saved queries; export integrations | yes | yes | yes |
+| Design, install, run, schedule and import integrations; build dashboards; save queries | | yes | yes |
 | Set credential values; rotate webhook URLs; publish dashboards publicly | | | yes |
 | Manage users and roles; deployment settings, account policy, AI provider and limits | | | yes |
 

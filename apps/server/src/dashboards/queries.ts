@@ -177,18 +177,32 @@ export async function executeStoredQuery(
   query: DashboardQuery,
   values: Record<string, unknown>
 ): Promise<Record<string, unknown>[]> {
-  return runRowQuery(pool, query, query.params.map((spec) => coerceParam(spec, values[spec.name])))
+  return (await runRowQuery(pool, query, query.params.map((spec) => coerceParam(spec, values[spec.name])))).rows
+}
+
+/**
+ * Executes a stored query as executeStoredQuery does and returns its column
+ * names with its rows, so a result with no rows still says what its columns
+ * are.
+ */
+export async function executeStoredQueryTable(
+  pool: pg.Pool,
+  query: DashboardQuery,
+  values: Record<string, unknown>
+): Promise<{ columns: string[]; rows: Record<string, unknown>[] }> {
+  const result = await runRowQuery(pool, query, query.params.map((spec) => coerceParam(spec, values[spec.name])))
+  return { columns: result.fields.map((field) => field.name), rows: result.rows }
 }
 
 /** Runs a row query with already-bound parameter values under its row cap. */
-async function runRowQuery(pool: pg.Pool, query: DashboardQuery, bound: unknown[]): Promise<Record<string, unknown>[]> {
+async function runRowQuery(pool: pg.Pool, query: DashboardQuery, bound: unknown[]): Promise<pg.QueryResult> {
   const cap = Math.min(query.maxRows ?? DEFAULT_MAX_ROWS, MAX_ROWS)
   const sql = query.sql.trim().replace(/;+\s*$/, "")
 
   const result = await runAsSqlEngine(pool, `SELECT * FROM (${sql}) _q LIMIT ${cap + 1}`, bound)
   if (result.rows.length > cap)
     throw new Error(`query ${query.name} exceeds ${cap} rows; aggregate or add a filter`)
-  return result.rows
+  return result
 }
 
 /**
