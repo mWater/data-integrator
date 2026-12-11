@@ -3,8 +3,9 @@
 
 /**
  * The saved queries of the deployment, on the Explore page: each with the
- * address other systems call for its current rows. Everyone sees the list;
- * editors and admins can delete from it. Shown only once there is one.
+ * address other systems call for its current rows and, on demand, the SQL it
+ * runs. Everyone sees the list; editors and admins can delete from it. Shown
+ * only once there is one.
  */
 
 import { useEffect, useState } from "react"
@@ -24,6 +25,7 @@ export function SavedQueriesSection({ canManage }: SavedQueriesSectionProps) {
   const [queries, setQueries] = useState<SavedQuery[]>([])
   const [error, setError] = useState<string | null>(null)
   const [doomed, setDoomed] = useState<SavedQuery | null>(null)
+  const [sqlShown, setSqlShown] = useState<string | null>(null)
 
   useEffect(() => {
     // The list is secondary on this page: when it cannot be read, the page stands without it
@@ -59,6 +61,7 @@ export function SavedQueriesSection({ canManage }: SavedQueriesSectionProps) {
               <td className="saved-query">
                 {query.name}
                 <CopyLine value={savedQueryRowsUrl(query.id)} />
+                {sqlShown === query.id && <pre className="block-sql">{query.sql}</pre>}
               </td>
               <td className="saved-query-when">
                 {formatDateTime(query.createdAt)}
@@ -69,6 +72,9 @@ export function SavedQueriesSection({ canManage }: SavedQueriesSectionProps) {
                   <a href={`/api/queries/${query.id}/rows?format=csv`} download={`${query.id}.csv`}>
                     {T`CSV`}
                   </a>
+                  <button className="secondary" onClick={() => setSqlShown(shown => (shown === query.id ? null : query.id))}>
+                    {sqlShown === query.id ? T`Hide SQL` : T`SQL`}
+                  </button>
                   {canManage && (
                     <button className="danger" onClick={() => setDoomed(query)}>
                       {T`Delete`}

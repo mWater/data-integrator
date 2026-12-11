@@ -101,6 +101,7 @@ Name the place, the period, and the measurements you care about.`}
         onSubmit={start}
       />
       {error && chats !== null && <div className="error" role="alert">{error}</div>}
+      <SavedQueriesSection canManage={canManageQueries} />
       <section className="assistant-history">
         <h2>{T`Past questions`}</h2>
         {chats === null ? (
@@ -138,7 +139,6 @@ Name the place, the period, and the measurements you care about.`}
           </table>
         )}
       </section>
-      <SavedQueriesSection canManage={canManageQueries} />
       {doomed && (
         <ConfirmDelete
           title={T`Delete this question?`}

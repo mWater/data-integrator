@@ -98,6 +98,9 @@ export function SaveQueryDialog({ sessionId, resultId, suggestedName, onClose }:
             <CopyLine value={url} />
             <p>{T`Another system calls it with a personal access token:`}</p>
             <pre className="block-sql">{`curl -H "Authorization: Bearer $TOKEN" "${url}"`}</pre>
+            <p>
+              {T`It is listed on the Explore page, where it can be deleted:`} <a href="#/explore">{T`Saved queries`}</a>
+            </p>
             <div className="confirm-actions">
               <button type="button" onClick={onClose}>{T`Done`}</button>
             </div>

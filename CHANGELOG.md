@@ -17,10 +17,10 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
   on every request, read-only and under the limits of every stored query (15
   seconds, 10,000 rows), and needs no AI model. The saved SQL is copied from
   the answer and a request cannot supply SQL. The Explore page lists the saved
-  queries with their addresses, a CSV download, and a delete action; a saved
-  query stays when its chat is deleted. See "Saved queries" in
-  [docs/API.md](docs/API.md). **Database change:** one migration, applied by
-  `deploy/update.sh`.
+  queries with their addresses, their SQL, a CSV download, and a delete
+  action; a saved query stays when its chat is deleted. See "Saved queries"
+  in [docs/API.md](docs/API.md). **Database change:** one migration, applied
+  by `deploy/update.sh`.
 - An administrator can remove an account. An account could only be
   disabled, which kept its email address in the database for good. Under
   Settings, Manage Users, "Remove" erases the account's email address and password

@@ -7513,6 +7513,15 @@
       "es": "Conserva la consulta de esta respuesta con un nombre, para que otros sistemas puedan obtener su resultado actual a través de la API. La consulta se ejecuta de nuevo en cada llamada.",
       "mg": "Mitahiry ny fangatahan’ity valiny ity amin’ny anarana iray, mba hahafahan’ny rafitra hafa maka ny valiny amin’izao fotoana izao amin’ny alalan’ny API. Averina alefa ny fangatahana isaky ny antsoina.",
       "sw": "Huhifadhi hoja ya jibu hili kwa jina, ili mifumo mingine iweze kupata matokeo yake ya sasa kupitia API. Hoja huendeshwa upya kila inapoitwa."
+    },
+    {
+      "_base": "en",
+      "en": "It is listed on the Explore page, where it can be deleted:",
+      "fr": "Elle figure sur la page Explorer, où elle peut être supprimée :",
+      "pt": "Está listada na página Explorar, onde pode ser eliminada:",
+      "es": "Aparece en la página Explorar, donde se puede eliminar:",
+      "mg": "Hita ao amin'ny pejy Explore izy, ary azo fafana ao:",
+      "sw": "Imeorodheshwa kwenye ukurasa wa Chunguza, ambapo inaweza kufutwa:"
     }
   ],
   "unused": []
