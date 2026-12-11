@@ -139,8 +139,8 @@ current data. An editor or admin presses "API" on a table or chart of an
 Explore answer and names it; the query behind that block is saved and given a
 link. The query runs again on every request, read-only and with no AI model
 involved, so the result follows the data. The Explore page lists the saved
-queries, with each one's link and the steps for Excel, Google Sheets, Power BI
-and a script.
+queries, with each one's link and the steps for Excel, Google Sheets and a
+script.
 
 **The link.** A saved query has a key, and the link carries it:
 `/api/queries/<id>/rows?format=csv&key=<key>`. A request with the key needs no

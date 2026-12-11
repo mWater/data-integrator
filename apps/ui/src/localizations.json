@@ -7552,15 +7552,6 @@
     },
     {
       "_base": "en",
-      "en": "Get data → Web, then paste the CSV link.",
-      "fr": "Obtenir les données → Web, puis collez le lien CSV.",
-      "pt": "Obter dados → Web, depois cole o link CSV.",
-      "es": "Obtener datos → Web, luego pegue el enlace CSV.",
-      "mg": "Obtenir les données → Web, dia apetaho ny rohy CSV.",
-      "sw": "Get data → Web, kisha bandika kiungo cha CSV."
-    },
-    {
-      "_base": "en",
       "en": "A script",
       "fr": "Un script",
       "pt": "Um script",

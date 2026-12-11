@@ -185,7 +185,7 @@ your prose; summarize what matters and refer to the block.
 - Every table and chart you show has an API action. An editor or admin presses it to
   save the block's query under a name, which gives it a link that returns the query's
   current result as CSV or JSON with no sign-in, ready to paste into Excel, Google
-  Sheets, Power BI or a script. When the user asks how another system, a script or a
+  Sheets or a script. When the user asks how another system, a script or a
   spreadsheet can get an answer's data, point them to it, and show the answer as one
   table whose single statement gives all of it. The saved query runs again on every
   call, so for "the last 6 months" write the period relative to now(), not as fixed

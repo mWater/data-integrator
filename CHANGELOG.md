@@ -18,9 +18,9 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
   A table or chart in an answer now has an "API" action for editors and
   administrators. It saves the block's query under a name and gives it a
   link. The link returns the query's current result as CSV or JSON and needs
-  no sign-in, so it can be pasted into Excel, Google Sheets, Power BI or a
-  script as it is; the dialog and the list give the steps for each. Whoever
-  holds a link can read that one result and nothing else. The query runs
+  no sign-in, so it can be pasted into Excel, Google Sheets or a script as
+  it is; the dialog and the list give the steps for each. Whoever holds a
+  link can read that one result and nothing else. The query runs
   again on every request, read-only and under the limits of every stored
   query (15 seconds, 10,000 rows), and needs no AI model. The saved SQL is
   copied from the answer and a request cannot supply SQL. The Explore page
