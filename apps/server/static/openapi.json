@@ -315,6 +315,69 @@
         }
       }
     },
+    "/api/queries": {
+      "get": {
+        "summary": "Saved queries: Explore answers kept under a name so their current result can be fetched",
+        "responses": { "200": { "description": "{ queries: [{ id, name, sql, createdBy, createdAt }] }" } }
+      },
+      "post": {
+        "summary": "Save the query behind one result of an Explore chat under a name (editor or admin). The SQL is taken from the stored answer; a request cannot supply SQL",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["sessionId", "resultId", "name"],
+                "properties": {
+                  "sessionId": { "type": "string", "description": "The Explore chat: the caller's own, or any for an admin" },
+                  "resultId": { "type": "string", "description": "The result's id within the chat, such as q3" },
+                  "name": { "type": "string", "maxLength": 100 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "{ query }; its id is made from the name and does not change" },
+          "400": { "description": "Missing or too long name" },
+          "403": { "description": "Viewer" },
+          "404": { "description": "No such Explore result for the caller to save" }
+        }
+      }
+    },
+    "/api/queries/{id}": {
+      "get": {
+        "summary": "One saved query",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "{ query: { id, name, sql, createdBy, createdAt } }" },
+          "404": { "description": "Unknown query" }
+        }
+      },
+      "delete": {
+        "summary": "Delete a saved query (editor or admin)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "{ ok: true }" },
+          "403": { "description": "Viewer" },
+          "404": { "description": "Unknown query" }
+        }
+      }
+    },
+    "/api/queries/{id}/rows": {
+      "get": {
+        "summary": "The current result of a saved query: runs the saved SQL again, read-only, with no AI model",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" } }
+        ],
+        "responses": {
+          "200": { "description": "{ columns, rows } | CSV text. At most 10000 rows; a larger result is refused, not cut short" },
+          "400": { "description": "Unknown format, or the query can no longer run (the message says why)" },
+          "404": { "description": "Unknown query" }
+        }
+      }
+    },
     "/api/layers": {
       "get": {
         "summary": "Raster catalog: installed layers with band metadata, the current snapshot, promoted snapshots ({ id, observed_at, observed_end, sources }), masked, and mask_key",

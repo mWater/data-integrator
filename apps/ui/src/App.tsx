@@ -290,7 +290,7 @@ export function App() {
           <LayerPage layerId={route.layerId} sessionId={route.layerSessionId} />
         </Suspense>
       ) : route.ask ? (
-        <AssistantPage />
+        <AssistantPage canManageQueries={canDesign} />
       ) : route.dashboardId ? (
         <DashboardView dashboardId={route.dashboardId} canDesign={canDesign} />
       ) : route.dashboards ? (

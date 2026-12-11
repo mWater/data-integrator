@@ -45,6 +45,14 @@ import {
 import { RasterStore } from "./rasterStore.js"
 import { getRun, listTables, parseRowsQuery, queryRows, rowsToCsv, rowsToGeoJson } from "./queryApi.js"
 import {
+  deleteSavedQuery,
+  getSavedQuery,
+  listSavedQueries,
+  runSavedQuery,
+  SAVED_QUERY_NAME_MAX,
+  saveQueryFromAnswer
+} from "./savedQueries.js"
+import {
   canViewDashboard,
   deleteDashboard,
   executeDashboardQuery,
@@ -899,6 +907,79 @@ async function route(
     const run = UUID.test(runInfoMatch[1]) ? await getRun(pool, runInfoMatch[1], { redact: user.role === "viewer" }) : null
     if (!run) json(res, 404, { error: "unknown run" })
     else json(res, 200, run)
+    return
+  }
+
+  // Saved queries: an Explore answer's SQL kept under a name, with rows any
+  // account can fetch. Saving and deleting need editor or admin; the SQL
+  // comes from the stored answer, never from the request
+  if (pathname === "/api/queries") {
+    if (req.method === "POST") {
+      if (user.role === "viewer") {
+        json(res, 403, { error: "Viewers cannot save queries" })
+        return
+      }
+      const body = await readJsonBody(req)
+      const sessionId = String(body.sessionId ?? "")
+      const saved = UUID.test(sessionId)
+        ? await saveQueryFromAnswer(pool, { sessionId, resultId: String(body.resultId ?? "") }, String(body.name ?? ""), {
+            id: user.id,
+            anyChat: user.role === "admin"
+          })
+        : "no-answer"
+      if (saved === "bad-name") {
+        json(res, 400, { error: `A name of at most ${SAVED_QUERY_NAME_MAX} characters is required` })
+      } else if (saved === "no-answer") {
+        json(res, 404, { error: "No such Explore result to save" })
+      } else {
+        json(res, 201, { query: saved })
+      }
+      return
+    }
+    if (req.method === "GET") {
+      json(res, 200, { queries: await listSavedQueries(pool) })
+      return
+    }
+  }
+  const savedQueryMatch = pathname.match(/^\/api\/queries\/([a-z][a-z0-9_]*)(\/rows)?$/)
+  if (savedQueryMatch && (req.method === "GET" || (req.method === "DELETE" && !savedQueryMatch[2]))) {
+    const [, queryId, wantsRows] = savedQueryMatch
+    if (req.method === "DELETE") {
+      if (user.role === "viewer") {
+        json(res, 403, { error: "Viewers cannot delete saved queries" })
+        return
+      }
+      if (await deleteSavedQuery(pool, queryId)) json(res, 200, { ok: true })
+      else json(res, 404, { error: "unknown query" })
+      return
+    }
+    const query = await getSavedQuery(pool, queryId)
+    if (!query) {
+      json(res, 404, { error: "unknown query" })
+      return
+    }
+    if (!wantsRows) {
+      json(res, 200, { query })
+      return
+    }
+    const format = searchParams.get("format") ?? "json"
+    if (format !== "json" && format !== "csv") {
+      json(res, 400, { error: "format must be json or csv" })
+      return
+    }
+    let result
+    try {
+      result = await runSavedQuery(pool, query)
+    } catch (err) {
+      json(res, 400, { error: err instanceof Error ? err.message : String(err) })
+      return
+    }
+    if (format === "csv") {
+      res.writeHead(200, { "content-type": "text/csv" })
+      res.end(rowsToCsv({ ...result, geometryColumns: [] }))
+    } else {
+      json(res, 200, result)
+    }
     return
   }
 

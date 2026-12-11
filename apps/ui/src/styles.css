@@ -731,6 +731,24 @@ table.users tbody tr:hover { background: none }
   border: 1px solid var(--control-border); border-radius: 6px; background: var(--inset);
 }
 
+/* A value to copy, shown whole: a long address wraps instead of being cut off */
+.copy-line { display: flex; gap: 8px; align-items: center }
+.copy-line code.copy-value {
+  flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; padding: 7px 10px;
+  border: 1px solid var(--control-border); border-radius: 6px; background: var(--inset);
+  overflow-wrap: anywhere; user-select: all;
+}
+.copy-line button { flex: none }
+
+/* Saving an Explore answer as an API query: wide enough to read the address, and the example call wraps */
+.confirm-dialog.save-query-dialog { width: min(620px, 92%) }
+.save-query-dialog .block-sql { margin: 0; overflow-wrap: anywhere }
+/* The saved queries list: each address under its name, at the width of the column */
+table.saved-queries td.saved-query { width: 100% }
+table.saved-queries td.saved-query-when { white-space: nowrap }
+table.saved-queries .copy-line { margin-top: 6px }
+table.saved-queries .row-actions { align-items: center }
+
 /* ---------------------------------------------------------------------------
    Home page. Two states: a welcome while no data has landed, and an
    action-first page once it has. Both share the card and panel atoms below.

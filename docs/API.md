@@ -1,9 +1,10 @@
 # API
 
-The programmatic interface to the harmonized dataset: tables, the raster
-catalog (including a STAC API), webhooks, integration files, and
+The programmatic interface to the harmonized dataset: tables, saved queries,
+the raster catalog (including a STAC API), webhooks, integration files, and
 integration export/import. Machine-readable contract: `GET /api/openapi.json`
-(public, no data). Everything here works with no AI configured.
+(public, no data). Everything here works with no AI configured, except saving
+a new query, which starts from an Explore answer.
 
 Examples use `$BASE` for the server origin (e.g. `http://127.0.0.1:8080`) and
 `$TOKEN` for a personal access token.
@@ -78,6 +79,8 @@ role. Every route below needs one of the two unless it says otherwise.
 | Read tables, layers, tiles, snapshots, STAC; view dashboards | yes | yes | yes |
 | Export integrations | yes | yes | yes |
 | Explore (plain-language questions) | yes | yes | yes |
+| List saved queries and fetch their rows | yes | yes | yes |
+| Save an Explore answer's query; delete a saved query | | yes | yes |
 | Design, install, run, schedule, pause, rename, import integrations | | yes | yes |
 | Upload, download, and run integration files; open design sessions | | yes | yes |
 | Read webhook URLs; see credential names | | yes | yes |
@@ -128,6 +131,45 @@ For maps of a table:
   table, source layer `features`, every column as a property. Built for
   display: geometry is simplified to the tile's resolution and each tile keeps
   at most 2048 features, largest first. Use `/rows` to extract data.
+
+## Saved queries
+
+A question answered in Explore can be kept as an address that returns the
+answer's current data. An editor or admin presses "API" on a table or chart of
+an Explore answer and names it; the query behind that block is saved, and from
+then on any account or personal access token can fetch its rows. The query runs
+again on every request, read-only and with no AI model involved, so the result
+follows the data. The Explore page lists the saved queries.
+
+- `GET /api/queries` - `{queries}`, each `{id, name, sql, createdBy,
+  createdAt}`. `createdBy` is the email of who saved it, null when that account
+  has been removed.
+- `GET /api/queries/:id` - `{query}`: one saved query.
+- `GET /api/queries/:id/rows` - the query's current result. `format`: `json`
+  (default, `{columns, rows}`) or `csv`. There are no other parameters: the
+  query is exactly what was saved. Values are those the SQL returns: numbers as
+  JSON numbers, timestamps as ISO 8601 in UTC. Limits are those of every stored
+  query: 15 seconds, and at most 10,000 rows (a larger result is refused, not
+  cut short). 400 with the reason when the query can no longer run, for example
+  because a table it reads was removed.
+- `POST /api/queries` `{sessionId, resultId, name}` (editor, admin) - saves the
+  query behind one result of an Explore chat (`resultId` is the result's id
+  within the chat, such as `q3`). The SQL is always taken from the stored
+  answer; a request cannot supply SQL. The chat must be the caller's own, or
+  any chat for an admin. `name` is at most 100 characters. Returns 201
+  `{query}`; the id is made from the name (`Monthly rainfall by district`
+  becomes `monthly_rainfall_by_district`, with `_2`, `_3` when taken) and does
+  not change. 404 when there is no such result for the caller to save.
+- `DELETE /api/queries/:id` (editor, admin) - deletes a saved query; its
+  address stops answering.
+
+A saved query stays when the chat it came from is deleted. To change one,
+ask Explore for the changed answer, save that, and delete the old one.
+
+```sh
+# The current result of a saved query, as CSV
+curl -H "Authorization: Bearer $TOKEN" "$BASE/api/queries/monthly_rainfall_by_district/rows?format=csv"
+```
 
 ## Raster catalog
 

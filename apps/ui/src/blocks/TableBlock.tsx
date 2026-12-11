@@ -49,6 +49,7 @@ export function TableBlock({ resultId, result, title, labels }: TableBlockProps)
       title={title}
       meta={result.rows.length === 1 ? T`${result.rows.length} row` : T`${result.rows.length} rows`}
       sql={result.sql}
+      resultId={resultId}
       onDownloadCsv={() => downloadCsv(`${resultId}.csv`, result.columns, result.rows)}
     >
       <div className="block-table">

@@ -17,7 +17,7 @@ destination tables, dropped when the session finishes or goes idle) and `stage`
 
 `sql_engine` (NOLOGIN) has USAGE on `data`, SELECT on its tables through default
 privileges, EXECUTE on `data.aoi_stats`, and nothing on `app`. The application user is
-a member, so dashboard and Explore queries run as `SET LOCAL ROLE sql_engine` inside a
+a member, so dashboard, Explore and saved queries run as `SET LOCAL ROLE sql_engine` inside a
 read-only transaction with a 15 s statement timeout and search path `data, public`.
 The migration creates the role when it is missing and grants it to the application
 user; when that user is not a superuser, `deploy/setup.sh` does both beforehand, along
@@ -280,6 +280,20 @@ commit.
 | bundle_js, bundle_css | text | compiled output, immutable |
 | created_by | uuid fk null | who saved the version |
 | restored_from | int null | the version a restore copied |
+| created_at | timestamptz | |
+
+### saved_queries
+
+The SQL of an Explore answer kept under a name, served by
+`GET /api/queries/:id/rows` ([API](API.md)). A row is copied from the answer
+when it is saved and does not refer to the chat, so it outlives it.
+
+| column | type | notes |
+|---|---|---|
+| id | text pk | made from the name when saved (lower-case letters, digits, underscores); the address, so it never changes |
+| name | text | |
+| sql | text | one SELECT, copied from the stored Explore result; never taken from a request |
+| created_by | uuid fk null | who saved it |
 | created_at | timestamptz | |
 
 ### agent_sessions

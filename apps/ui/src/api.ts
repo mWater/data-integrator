@@ -106,6 +106,35 @@ export interface DashboardAgentState {
   proposed?: { id: string; name: string } | null
 }
 
+/** A query saved from an Explore answer, which other systems run through the API. */
+export interface SavedQuery {
+  /** Id in its API path */
+  id: string
+  /** Name its author gave it */
+  name: string
+  /** The single SELECT it runs */
+  sql: string
+  /** Email of who saved it; null when unknown */
+  createdBy: string | null
+  /** When it was saved (ISO) */
+  createdAt: string
+}
+
+/** Lists the saved queries, by name. */
+export function listSavedQueries(): Promise<{ queries: SavedQuery[] }> {
+  return request("/api/queries")
+}
+
+/** Saves the query behind one result of an Explore chat under a name (editor or admin). */
+export function saveQuery(sessionId: string, resultId: string, name: string): Promise<{ query: SavedQuery }> {
+  return request("/api/queries", jsonBody("POST", { sessionId, resultId, name }))
+}
+
+/** Deletes a saved query (editor or admin). */
+export function deleteSavedQuery(id: string): Promise<{ ok: boolean }> {
+  return request(`/api/queries/${id}`, { method: "DELETE" })
+}
+
 /** One stored query result of an assistant session; blocks bind to it by id. */
 export interface AssistantResult {
   /** The SQL that produced it, shown on block expand */

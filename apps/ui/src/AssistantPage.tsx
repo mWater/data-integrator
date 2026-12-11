@@ -12,6 +12,7 @@ import { useEffect, useState } from "react"
 import { createAssistantSession, deleteSession, listSessions, sendMessage, SessionSummary } from "./api.js"
 import { ensureAiAck } from "./aiAck.js"
 import { ConfirmDelete } from "./ConfirmDelete.js"
+import { SavedQueriesSection } from "./SavedQueriesSection.js"
 import { WelcomeCompose } from "./WelcomeCompose.js"
 import { formatDateTime } from "./localization.js"
 
@@ -41,8 +42,14 @@ function TrashIcon() {
   )
 }
 
-/** The Explore page: welcome composer + past conversations. */
-export function AssistantPage() {
+/** Props for the Explore page. */
+interface AssistantPageProps {
+  /** Whether this user may delete saved queries (editor or admin) */
+  canManageQueries: boolean
+}
+
+/** The Explore page: welcome composer, past conversations, and the saved queries. */
+export function AssistantPage({ canManageQueries }: AssistantPageProps) {
   const [chats, setChats] = useState<SessionSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [retry, setRetry] = useState(0)
@@ -131,6 +138,7 @@ Name the place, the period, and the measurements you care about.`}
           </table>
         )}
       </section>
+      <SavedQueriesSection canManage={canManageQueries} />
       {doomed && (
         <ConfirmDelete
           title={T`Delete this question?`}

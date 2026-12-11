@@ -7423,6 +7423,96 @@
       "es": "Las contraseñas nuevas y restablecidas se generan y se muestran una sola vez. Deshabilitar un usuario conserva su historial y bloquea el inicio de sesión. Eliminar un usuario borra además su dirección de correo electrónico y sus chats de IA, y no se puede deshacer.",
       "mg": "Foronina sy aseho indray mandeha ny tenimiafina vaovao sy ny tenimiafina naverina. Ny fampiatoana mpampiasa dia mitahiry ny tantarany sy manakana azy tsy hiditra. Ny fanesorana mpampiasa kosa dia mamafa koa ny adiresy imailany sy ny resaka AI nataony, ary tsy azo averina.",
       "sw": "Manenosiri mapya na yaliyowekwa upya huzalishwa na kuonyeshwa mara moja. Kulemaza mtumiaji huhifadhi historia yake na huzuia kuingia. Kumwondoa mtumiaji pia hufuta anwani yake ya barua pepe na gumzo zake za AI, na hakuwezi kutenduliwa."
+    },
+    {
+      "_base": "en",
+      "en": "Save this query so other systems can fetch its result through the API",
+      "fr": "Enregistrer cette requête pour que d’autres systèmes puissent obtenir son résultat via l’API",
+      "pt": "Salvar esta consulta para que outros sistemas possam obter o resultado pela API",
+      "es": "Guardar esta consulta para que otros sistemas puedan obtener su resultado a través de la API",
+      "mg": "Tehirizo ity fangatahana ity mba hahafahan’ny rafitra hafa maka ny valiny amin’ny alalan’ny API",
+      "sw": "Hifadhi hoja hii ili mifumo mingine iweze kupata matokeo yake kupitia API"
+    },
+    {
+      "_base": "en",
+      "en": "API",
+      "fr": "API",
+      "pt": "API",
+      "es": "API",
+      "mg": "API",
+      "sw": "API"
+    },
+    {
+      "_base": "en",
+      "en": "Saved queries",
+      "fr": "Requêtes enregistrées",
+      "pt": "Consultas salvas",
+      "es": "Consultas guardadas",
+      "mg": "Fangatahana voatahiry",
+      "sw": "Hoja zilizohifadhiwa"
+    },
+    {
+      "_base": "en",
+      "en": "Answers saved for other systems. Each address returns the query's current result as JSON, or as CSV with ?format=csv, to a caller with a personal access token.",
+      "fr": "Réponses enregistrées pour d’autres systèmes. Chaque adresse renvoie le résultat actuel de la requête en JSON, ou en CSV avec ?format=csv, à tout appelant muni d’un jeton d’accès personnel.",
+      "pt": "Respostas salvas para outros sistemas. Cada endereço retorna o resultado atual da consulta em JSON, ou em CSV com ?format=csv, a quem o chamar com um token de acesso pessoal.",
+      "es": "Respuestas guardadas para otros sistemas. Cada dirección devuelve el resultado actual de la consulta en JSON, o en CSV con ?format=csv, a quien la llame con un token de acceso personal.",
+      "mg": "Valiny voatahiry ho an’ny rafitra hafa. Ny adiresy tsirairay dia mamerina ny valin’ny fangatahana amin’izao fotoana izao amin’ny endrika JSON, na CSV miaraka amin’ny ?format=csv, ho an’izay miantso azy amin’ny token fidirana manokana.",
+      "sw": "Majibu yaliyohifadhiwa kwa ajili ya mifumo mingine. Kila anwani hurudisha matokeo ya sasa ya hoja kama JSON, au kama CSV ukitumia ?format=csv, kwa mpigaji mwenye tokeni ya ufikiaji binafsi."
+    },
+    {
+      "_base": "en",
+      "en": "Delete this saved query?",
+      "fr": "Supprimer cette requête enregistrée ?",
+      "pt": "Excluir esta consulta salva?",
+      "es": "¿Eliminar esta consulta guardada?",
+      "mg": "Hofafana ity fangatahana voatahiry ity?",
+      "sw": "Ufute hoja hii iliyohifadhiwa?"
+    },
+    {
+      "_base": "en",
+      "en": "“{0}” stops answering: any system that calls its address gets an error.",
+      "fr": "« {0} » cessera de répondre : tout système qui appelle son adresse recevra une erreur.",
+      "pt": "“{0}” deixa de responder: qualquer sistema que chamar o endereço receberá um erro.",
+      "es": "“{0}” dejará de responder: cualquier sistema que llame a su dirección recibirá un error.",
+      "mg": "Tsy hamaly intsony i “{0}”: hahazo hadisoana izay rafitra miantso ny adiresiny.",
+      "sw": "“{0}” itaacha kujibu: mfumo wowote unaoita anwani yake utapata hitilafu."
+    },
+    {
+      "_base": "en",
+      "en": "Save as API query",
+      "fr": "Enregistrer comme requête d’API",
+      "pt": "Salvar como consulta de API",
+      "es": "Guardar como consulta de API",
+      "mg": "Tehirizo ho fangatahana API",
+      "sw": "Hifadhi kama hoja ya API"
+    },
+    {
+      "_base": "en",
+      "en": "“{0}” is saved. This address returns its current result each time it is called, as JSON, or as CSV with ?format=csv:",
+      "fr": "« {0} » est enregistrée. Cette adresse renvoie son résultat actuel à chaque appel, en JSON, ou en CSV avec ?format=csv :",
+      "pt": "“{0}” foi salva. Este endereço retorna o resultado atual a cada chamada, em JSON, ou em CSV com ?format=csv:",
+      "es": "“{0}” se ha guardado. Esta dirección devuelve su resultado actual cada vez que se la llama, en JSON, o en CSV con ?format=csv:",
+      "mg": "Voatahiry i “{0}”. Ity adiresy ity dia mamerina ny valiny amin’izao fotoana izao isaky ny antsoina, amin’ny endrika JSON, na CSV miaraka amin’ny ?format=csv:",
+      "sw": "“{0}” imehifadhiwa. Anwani hii hurudisha matokeo yake ya sasa kila inapoitwa, kama JSON, au kama CSV ukitumia ?format=csv:"
+    },
+    {
+      "_base": "en",
+      "en": "Another system calls it with a personal access token:",
+      "fr": "Un autre système l’appelle avec un jeton d’accès personnel :",
+      "pt": "Outro sistema o chama com um token de acesso pessoal:",
+      "es": "Otro sistema la llama con un token de acceso personal:",
+      "mg": "Miantso azy amin’ny token fidirana manokana ny rafitra hafa:",
+      "sw": "Mfumo mwingine huiita kwa tokeni ya ufikiaji binafsi:"
+    },
+    {
+      "_base": "en",
+      "en": "Keeps this answer's query under a name, so that other systems can fetch its current result through the API. The query runs again each time it is called.",
+      "fr": "Conserve la requête de cette réponse sous un nom, afin que d’autres systèmes puissent obtenir son résultat actuel via l’API. La requête est exécutée à nouveau à chaque appel.",
+      "pt": "Guarda a consulta desta resposta com um nome, para que outros sistemas possam obter o resultado atual pela API. A consulta é executada novamente a cada chamada.",
+      "es": "Conserva la consulta de esta respuesta con un nombre, para que otros sistemas puedan obtener su resultado actual a través de la API. La consulta se ejecuta de nuevo en cada llamada.",
+      "mg": "Mitahiry ny fangatahan’ity valiny ity amin’ny anarana iray, mba hahafahan’ny rafitra hafa maka ny valiny amin’izao fotoana izao amin’ny alalan’ny API. Averina alefa ny fangatahana isaky ny antsoina.",
+      "sw": "Huhifadhi hoja ya jibu hili kwa jina, ili mifumo mingine iweze kupata matokeo yake ya sasa kupitia API. Hoja huendeshwa upya kila inapoitwa."
     }
   ],
   "unused": []
