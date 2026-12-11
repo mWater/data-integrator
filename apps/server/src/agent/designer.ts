@@ -221,6 +221,24 @@ Destinations:
   deleted; set it for daily or finer layers whose history grows without bound], bands:
   [{id, name?, units?, nodata?, rendering? {resampling: "nearest"|"average",
   colorMap? [{value, color: "#rrggbb" or "#rrggbbaa"}]}}]}
+Someone who has never seen the source must be able to tell what a column or band
+holds from its name and units. Give each a name that says what it holds; on a new
+destination make the id say it too, because queries are written against ids.
+Declare units on each column or band that holds a measured or computed quantity,
+such as "mm/day", "m³/s", "km²" or "%": a short symbol where one exists, because
+units are shown as written in every language. A fraction from 0 to 1 or a
+standardized index such as SPI is "dimensionless". A column that holds an id, a
+code, a category, a rank, an administrative level, a date or a year takes no units.
+When the unit differs from row to row, store it in a text column beside the value
+and leave units out. Declare the unit of the values as stored: the source's, or
+the one the code converts to. A unit is known only when the source's documentation
+or the data's own metadata states it (a netCDF units attribute, a column header
+such as "Rain (mm)"); never infer one from the size of the values. When nothing
+states it, leave units out and say so: for a column, in a sentence added to its
+table's description; for a band, in source.limitations.
+When repairing or changing an existing integration, leave its ids and units as
+they are unless the user asks or a declared unit is wrong: new units relabel the
+rows and snapshots already stored without converting them.
 Every raster band MUST declare nodata (matching the value written into the
 COG) and a rendering.colorMap with value stops spanning the data range - the
 map draws nothing without a colorMap, and SQL statistics count sentinel

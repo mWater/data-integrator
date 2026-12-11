@@ -277,8 +277,8 @@ footprint, CRS, and cell size from the files; the COG layout, band count and
 order, nodata value, and units are declared, and producing files that match
 is the job's responsibility.
 
-- **Units.** Bands and columns declare their units; values are stored in the
-  declared units.
+- **Units.** Bands and columns that hold a measurement declare their units
+  when the source documents them; values are stored in the declared units.
 - **Projections.** Tabular geometries are stored in a single geographic CRS
   (WGS 84). Rasters keep their native grid and CRS to avoid resampling loss
   at ingest; the catalog records the CRS per snapshot, and map tiles are
