@@ -3,8 +3,6 @@
 
 import { test, before, after } from "node:test"
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
-import { promisify } from "node:util"
 import { AddressInfo } from "node:net"
 import { Server } from "node:http"
 import path from "node:path"
@@ -16,13 +14,9 @@ import { createApiToken, createUser } from "../src/auth.js"
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
-const execFileP = promisify(execFile)
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
-
-const PODMAN = await execFileP("podman", ["--version"]).then(() => true, () => false)
-const AVAILABLE = PODMAN || !!process.env.TEST_DATABASE_URL
 
 /** Slippy tile x/y containing a lon/lat at a zoom. */
 function tileAt(lon: number, lat: number, z: number): { x: number; y: number } {
@@ -43,7 +37,7 @@ let base: string
 let bearer: string
 
 before(async () => {
-  if (!AVAILABLE) return
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url, max: 5 })
   await migrate(pool, MIGRATIONS_DIR)
@@ -103,7 +97,7 @@ before(async () => {
 }, { timeout: 120_000 })
 
 after(async () => {
-  if (!AVAILABLE) return
+  if (!DB_AVAILABLE) return
   server?.close()
   await pool?.end()
   await db?.stop()
@@ -132,7 +126,7 @@ test("validateQueries accepts tile queries and guards the zoom param", () => {
   assert.match(badFlag.join("\n"), /tile must be a boolean/)
 })
 
-test("tile covering the data has features; empty tile is zero bytes", { skip: !AVAILABLE }, async () => {
+test("tile covering the data has features; empty tile is zero bytes", { skip: !DB_AVAILABLE }, async () => {
   const query: DashboardQuery = {
     name: "sites",
     sql: "SELECT geom, name, kind FROM tile_pts",
@@ -152,7 +146,7 @@ test("tile covering the data has features; empty tile is zero bytes", { skip: !A
   assert.equal(empty.length, 0, "tile far from the data is empty")
 })
 
-test("declared parameters bind; the zoom param is server-bound", { skip: !AVAILABLE }, async () => {
+test("declared parameters bind; the zoom param is server-bound", { skip: !DB_AVAILABLE }, async () => {
   const query: DashboardQuery = {
     name: "lod",
     sql: "SELECT geom, kind FROM tile_pts WHERE $1 >= 10 AND ($2::text IS NULL OR kind = $2)",
@@ -178,7 +172,7 @@ test("declared parameters bind; the zoom param is server-bound", { skip: !AVAILA
   assert.ok(springs.includes("spring") && !springs.includes("well"))
 })
 
-test("query without a geom column fails with a pointed message", { skip: !AVAILABLE }, async () => {
+test("query without a geom column fails with a pointed message", { skip: !DB_AVAILABLE }, async () => {
   const query: DashboardQuery = { name: "bad", sql: "SELECT name FROM tile_pts", params: [], tile: true }
   await assert.rejects(
     executeTileQuery(pool, query, {}, 5, 0, 0),
@@ -186,14 +180,14 @@ test("query without a geom column fails with a pointed message", { skip: !AVAILA
   )
 })
 
-test("tile coordinates are validated", { skip: !AVAILABLE }, async () => {
+test("tile coordinates are validated", { skip: !DB_AVAILABLE }, async () => {
   const query: DashboardQuery = { name: "sites", sql: "SELECT geom FROM tile_pts", params: [], tile: true }
   await assert.rejects(executeTileQuery(pool, query, {}, -1, 0, 0), /bad tile zoom/)
   await assert.rejects(executeTileQuery(pool, query, {}, 3, 8, 0), /bad tile coordinates/)
   await assert.rejects(executeTileQuery(pool, query, {}, 3, 0, 1.5), /bad tile coordinates/)
 })
 
-test("HTTP: tile endpoint serves MVT for tile queries only", { skip: !AVAILABLE }, async () => {
+test("HTTP: tile endpoint serves MVT for tile queries only", { skip: !DB_AVAILABLE }, async () => {
   const z = 12
   const { x, y } = tileAt(LON, LAT, z)
   const headers = { authorization: `Bearer ${bearer}` }

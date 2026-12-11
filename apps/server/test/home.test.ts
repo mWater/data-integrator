@@ -13,7 +13,7 @@ import { ExecutorDeps } from "../src/executor.js"
 import { RunService } from "../src/runService.js"
 import { migrate } from "../src/migrations.js"
 import { DEFAULT_SITE_TITLE, parseSiteTitle, setSetting, SITE_TITLE_KEY } from "../src/settings.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -50,17 +50,19 @@ const BROKEN: IntegrationDefinition = {
 }
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url, max: 5 })
   await migrate(pool, MIGRATIONS_DIR)
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
 
-test("empty deployment: no integrations, no data, no problems", async () => {
+test("empty deployment: no integrations, no data, no problems", { skip: !DB_AVAILABLE }, async () => {
   const home = await getHomeSummary(pool, null, NO_AI)
   assert.equal(home.hasData, false)
   assert.equal(home.counts.integrations, 0)
@@ -72,7 +74,7 @@ test("empty deployment: no integrations, no data, no problems", async () => {
   assert.deepEqual(home.ai, NO_AI)
 })
 
-test("a declared but empty table does not count as data", async () => {
+test("a declared but empty table does not count as data", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, LOADER)
   const home = await getHomeSummary(pool, null, NO_AI)
   assert.equal(home.counts.integrations, 1)
@@ -85,7 +87,7 @@ test("a declared but empty table does not count as data", async () => {
   assert.equal(home.integrations[0].lastRunStatus, null)
 })
 
-test("rows switch the page into its active state", async () => {
+test("rows switch the page into its active state", { skip: !DB_AVAILABLE }, async () => {
   const run = await pool.query(
     "INSERT INTO app.runs (integration_id, trigger, status, finished_at) VALUES ('home_loader', 'manual', 'succeeded', now()) RETURNING id"
   )
@@ -102,7 +104,7 @@ test("rows switch the page into its active state", async () => {
   assert.equal(home.counts.library, null)
 })
 
-test("only the most recent run decides whether an integration is a problem", async () => {
+test("only the most recent run decides whether an integration is a problem", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, BROKEN)
   await pool.query(
     `INSERT INTO app.runs (integration_id, trigger, status, scheduled_at, finished_at, error)
@@ -123,7 +125,7 @@ test("only the most recent run decides whether an integration is a problem", asy
   assert.deepEqual(home.problems, [])
 })
 
-test("a paused integration is not reported as a problem", async () => {
+test("a paused integration is not reported as a problem", { skip: !DB_AVAILABLE }, async () => {
   await pool.query(
     `INSERT INTO app.runs (integration_id, trigger, status, scheduled_at, finished_at, error)
      VALUES ('home_broken', 'cron', 'timeout', now() + interval '1 hour', now() + interval '1 hour', 'slow')`
@@ -138,7 +140,7 @@ test("a paused integration is not reported as a problem", async () => {
   await pool.query("UPDATE app.integrations SET enabled = true WHERE id = 'home_broken'")
 })
 
-test("a draft integration is not reported as a problem and cannot be run", async () => {
+test("a draft integration is not reported as a problem and cannot be run", { skip: !DB_AVAILABLE }, async () => {
   await pool.query("UPDATE app.integrations SET status = 'draft' WHERE id = 'home_broken'")
   const home = await getHomeSummary(pool, null, NO_AI)
   assert.deepEqual(home.problems, [])
@@ -151,7 +153,7 @@ test("a draft integration is not reported as a problem and cannot be run", async
   await pool.query("UPDATE app.integrations SET status = 'ready' WHERE id = 'home_broken'")
 })
 
-test("the title comes from settings and falls back to the product name", async () => {
+test("the title comes from settings and falls back to the product name", { skip: !DB_AVAILABLE }, async () => {
   assert.equal((await getHomeSummary(pool, null, NO_AI)).title, DEFAULT_SITE_TITLE)
   await setSetting(pool, SITE_TITLE_KEY, "Data Integrator Madagascar")
   assert.equal((await getHomeSummary(pool, null, NO_AI)).title, "Data Integrator Madagascar")
@@ -168,7 +170,7 @@ test("parseSiteTitle trims, caps length, and treats blank as unset", () => {
   assert.throws(() => parseSiteTitle({ title: 7 }), /title must be a string/)
 })
 
-test("integrations declaring unset secrets are listed as needing credentials, with their paused session", async () => {
+test("integrations declaring unset secrets are listed as needing credentials, with their paused session", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, {
     ...BROKEN,
     id: "home_secret",
@@ -208,7 +210,7 @@ test("validateDefinition: secret names are checked", () => {
   assert.throws(() => validateDefinition({ ...base, secrets: "a" as unknown as string[] }), /array of names/)
 })
 
-test("quality: flagged latest success and overdue cadence show; healthy ones do not", async () => {
+test("quality: flagged latest success and overdue cadence show; healthy ones do not", { skip: !DB_AVAILABLE }, async () => {
   const daily = (id: string, tableId: string): IntegrationDefinition => ({
     ...LOADER,
     id,

@@ -485,7 +485,10 @@ encodings of it.
 - Server tests (`apps/server/test`) are integration tests against a real database: each
   file starts an ephemeral PostGIS container (or uses `TEST_DATABASE_URL`), applies the
   migrations, and drives the HTTP API, the scheduler and the executor. Executor tests
-  run real jobs in the sandbox under gVisor.
+  run real jobs in the sandbox under gVisor. A file whose tests need a database skips
+  them when the machine has neither podman nor `TEST_DATABASE_URL`
+  (`DB_AVAILABLE` in `test/helpers/pg.ts`). CI has every prerequisite and fails when
+  a test was skipped.
 - The runner (`packages/runner`), the dashboard kit (`packages/kit`) and the two
   runtime images (`runtimes/*`) have their own suites; the runtime suites exercise the
   job contract inside the built images.

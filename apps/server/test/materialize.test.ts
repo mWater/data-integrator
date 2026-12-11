@@ -17,7 +17,7 @@ import { installIntegration } from "../src/install.js"
 import { applyRows } from "../src/destinations.js"
 import { materializeInputs, MaterializeDeps } from "../src/materialize.js"
 import { RasterStore } from "../src/rasterStore.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const execFileP = promisify(execFile)
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
@@ -57,6 +57,7 @@ let pool: pg.Pool
 let deps: MaterializeDeps
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -112,6 +113,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
@@ -123,7 +125,7 @@ async function materialize(inputs: IntegrationDefinition["inputs"], runtime?: In
   return { inDir, manifest }
 }
 
-test("table extract: json with default columns, geometry as GeoJSON", async () => {
+test("table extract: json with default columns, geometry as GeoJSON", { skip: !DB_AVAILABLE }, async () => {
   const { inDir, manifest } = await materialize({ src: { kind: "table", tableId: "mat_rows", format: "json" } })
   const input = manifest.inputs.src
   assert.ok(input.kind === "table")
@@ -139,7 +141,7 @@ test("table extract: json with default columns, geometry as GeoJSON", async () =
   assert.deepEqual(onDisk, manifest)
 })
 
-test("table extract: columns, where filter, csv format", async () => {
+test("table extract: columns, where filter, csv format", { skip: !DB_AVAILABLE }, async () => {
   const { inDir, manifest } = await materialize({
     src: {
       kind: "table",
@@ -158,7 +160,7 @@ test("table extract: columns, where filter, csv format", async () => {
   assert.doesNotMatch(csv, /alpha/)
 })
 
-test("table extract: gpkg via ogr2ogr", { skip: !OGR }, async () => {
+test("table extract: gpkg via ogr2ogr", { skip: !DB_AVAILABLE || !OGR }, async () => {
   const { inDir, manifest } = await materialize(
     { src: { kind: "table", tableId: "mat_rows", where: [{ column: "name", op: "in", value: ["alpha", "beta"] }] } },
     "python" // gpkg is the python default
@@ -171,7 +173,7 @@ test("table extract: gpkg via ogr2ogr", { skip: !OGR }, async () => {
   assert.match(stdout, /Feature Count: 2/)
 })
 
-test("table extract: unknown column and oversized guards", async () => {
+test("table extract: unknown column and oversized guards", { skip: !DB_AVAILABLE }, async () => {
   await assert.rejects(
     () => materialize({ src: { kind: "table", tableId: "mat_rows", where: [{ column: "nope; DROP", op: "=", value: 1 }] } }),
     /unknown column/
@@ -182,7 +184,7 @@ test("table extract: unknown column and oversized guards", async () => {
   )
 })
 
-test("raster: current, latest N ascending, and time range", async () => {
+test("raster: current, latest N ascending, and time range", { skip: !DB_AVAILABLE }, async () => {
   const current = await materialize({ r: { kind: "raster", layerId: "mat_layer", select: "current" } })
   const currentInput = current.manifest.inputs.r
   assert.ok(currentInput.kind === "raster")

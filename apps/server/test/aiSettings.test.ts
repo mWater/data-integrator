@@ -19,7 +19,7 @@ import { DEFAULT_AGENT_TUNING } from "../src/config.js"
 import { getSetting } from "../src/settings.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -51,6 +51,7 @@ function completion(text: string) {
 }
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -95,6 +96,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   delete process.env.INTEGRATOR_SECRET_KEY
   server?.close()
   endpoint?.close()
@@ -125,7 +127,7 @@ test("parseAiConfig: a blank key keeps the saved one only for the same provider 
   assert.throws(() => parseAiConfig({ provider: "gemini", apiKey: "k" }, null), /provider/)
 })
 
-test("saveAiConfig: the key is stored encrypted and reads back", async () => {
+test("saveAiConfig: the key is stored encrypted and reads back", { skip: !DB_AVAILABLE }, async () => {
   const config: AiConfig = { provider: "openrouter", model: null, baseUrl: null, apiKey: "sk-or-plain-value" }
   await saveAiConfig(pool, key, config)
   const raw = JSON.stringify(await getSetting(pool, AI_KEY))
@@ -135,7 +137,7 @@ test("saveAiConfig: the key is stored encrypted and reads back", async () => {
   await saveAiConfig(pool, key, null)
 })
 
-test("AiRuntime.load seeds Settings from the environment once", async () => {
+test("AiRuntime.load seeds Settings from the environment once", { skip: !DB_AVAILABLE }, async () => {
   const logs: string[] = []
   const env = { OPENROUTER_API_KEY: "sk-or-from-env", AGENT_MODEL: "anthropic/claude-opus-5.5" }
   const first = await AiRuntime.load(pool, key, DEFAULT_AGENT_TUNING, env, m => logs.push(m))
@@ -150,7 +152,7 @@ test("AiRuntime.load seeds Settings from the environment once", async () => {
   await saveAiConfig(pool, null, null)
 })
 
-test("http: only admins read or change the AI provider", async () => {
+test("http: only admins read or change the AI provider", { skip: !DB_AVAILABLE }, async () => {
   for (const method of ["GET", "PUT", "DELETE"]) {
     const res = await call("/api/settings/ai", editorBearer, {
       method,
@@ -161,7 +163,7 @@ test("http: only admins read or change the AI provider", async () => {
   assert.equal(ai.configured(), false)
 })
 
-test("http: saving tests the endpoint, applies at once, and never returns the key", async () => {
+test("http: saving tests the endpoint, applies at once, and never returns the key", { skip: !DB_AVAILABLE }, async () => {
   // Off: sessions are refused
   const off = await call("/api/sessions", editorBearer, { method: "POST", body: JSON.stringify({ kind: "assistant" }) })
   assert.equal(off.status, 503)
@@ -201,7 +203,7 @@ test("http: saving tests the endpoint, applies at once, and never returns the ke
   assert.equal(await getSetting(pool, AI_KEY), null)
 })
 
-test("http: switching provider asks everyone to accept the data notice again", async () => {
+test("http: switching provider asks everyone to accept the data notice again", { skip: !DB_AVAILABLE }, async () => {
   await acknowledgeAi(pool, adminId)
   await acknowledgeAi(pool, editorId)
   const saved = await call("/api/settings/ai", adminBearer, {

@@ -3,12 +3,10 @@
 
 import { test, before, after } from "node:test"
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
 import { access, mkdir, mkdtemp, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { promisify } from "node:util"
 import pg from "pg"
 import { IntegrationDefinition } from "@data-integrator/definitions"
 import { migrate } from "../src/migrations.js"
@@ -16,13 +14,9 @@ import { installIntegration, validateDefinition } from "../src/install.js"
 import { RasterStore } from "../src/rasterStore.js"
 import { pruneSnapshots } from "../src/retention.js"
 import { TileRenderer } from "../src/tiles.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
-const execFileP = promisify(execFile)
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
-
-const PODMAN = await execFileP("podman", ["--version"]).then(() => true, () => false)
-const AVAILABLE = PODMAN || !!process.env.TEST_DATABASE_URL
 
 let db: TestDb
 let pool: pg.Pool
@@ -81,7 +75,7 @@ const remaining = async () =>
   new Set((await pool.query("SELECT id FROM app.raster_snapshots")).rows.map(r => r.id as string))
 
 before(async () => {
-  if (!AVAILABLE) return
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url, max: 5 })
   await migrate(pool, MIGRATIONS_DIR)
@@ -96,7 +90,7 @@ before(async () => {
 }, { timeout: 120_000 })
 
 after(async () => {
-  if (!AVAILABLE) return
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
@@ -112,7 +106,7 @@ test("retention is validated: time-series only, whole days", () => {
   validateDefinition(withRetention("time-series", 365))
 })
 
-test("install copies retention.days onto the layer row", { skip: !AVAILABLE }, async () => {
+test("install copies retention.days onto the layer row", { skip: !DB_AVAILABLE }, async () => {
   const layers = await pool.query("SELECT id, retention_days FROM app.raster_layers ORDER BY id")
   assert.deepEqual(
     Object.fromEntries(layers.rows.map(r => [r.id, r.retention_days])),
@@ -120,7 +114,7 @@ test("install copies retention.days onto the layer row", { skip: !AVAILABLE }, a
   )
 })
 
-test("sweep deletes expired and superseded snapshots with files and tiles, keeps the rest", { skip: !AVAILABLE }, async () => {
+test("sweep deletes expired and superseded snapshots with files and tiles, keeps the rest", { skip: !DB_AVAILABLE }, async () => {
   const expired = await snapshot("ret_window", 100)
   const recent = await snapshot("ret_window", 10)
   const future = await snapshot("ret_window", -365)
@@ -160,7 +154,7 @@ test("sweep deletes expired and superseded snapshots with files and tiles, keeps
   assert.deepEqual(await pruneSnapshots(pool, store, tiles), { snapshots: 0, superseded: 0 })
 })
 
-test("sweep works through more than one batch", { skip: !AVAILABLE }, async () => {
+test("sweep works through more than one batch", { skip: !DB_AVAILABLE }, async () => {
   for (let i = 0; i < 205; i++) await snapshot("ret_window", 60 + i)
   const result = await pruneSnapshots(pool, store, tiles)
   assert.equal(result.snapshots, 205)

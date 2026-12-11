@@ -16,7 +16,7 @@ import { ensureTable } from "../src/destinations.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
 import { IntegrationDefinition, TableDestination } from "@data-integrator/definitions"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -53,6 +53,7 @@ let base: string
 let bearer: string
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -80,6 +81,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   server?.close()
   await pool?.end()
   await db?.stop()
@@ -89,7 +91,7 @@ function call(pathname: string): Promise<Response> {
   return fetch(`${base}${pathname}`, { headers: { authorization: `Bearer ${bearer}` } })
 }
 
-test("geometry facts: column and extent, none for plain tables, 404 unknown", async () => {
+test("geometry facts: column and extent, none for plain tables, 404 unknown", { skip: !DB_AVAILABLE }, async () => {
   const geo = await (await call("/api/tables/geo_sites/geometry")).json()
   assert.equal(geo.geometryColumn, "location")
   assert.ok(Math.abs(geo.extent[0] - 43.6764) < 1e-6 && Math.abs(geo.extent[3] - -18.9101) < 1e-6)
@@ -100,7 +102,7 @@ test("geometry facts: column and extent, none for plain tables, 404 unknown", as
   assert.equal((await call("/api/tables/nope/geometry")).status, 404)
 })
 
-test("table tiles: features with properties where data is, empty elsewhere", async () => {
+test("table tiles: features with properties where data is, empty elsewhere", { skip: !DB_AVAILABLE }, async () => {
   // z6 x40 y35 covers Antananarivo
   const hit = await call("/api/tables/geo_sites/tiles/6/40/35.mvt")
   assert.equal(hit.status, 200)
@@ -120,7 +122,7 @@ test("table tiles: features with properties where data is, empty elsewhere", asy
   assert.equal((await call("/api/tables/geo_sites/tiles/6/999/35.mvt")).status, 400)
 })
 
-test("tiles require authentication", async () => {
+test("tiles require authentication", { skip: !DB_AVAILABLE }, async () => {
   const anon = await fetch(`${base}/api/tables/geo_sites/tiles/6/40/35.mvt`)
   assert.equal(anon.status, 401)
 })

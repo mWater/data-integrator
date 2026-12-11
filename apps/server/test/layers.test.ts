@@ -16,7 +16,7 @@ import { migrate } from "../src/migrations.js"
 import { RasterStore } from "../src/rasterStore.js"
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -50,6 +50,7 @@ const LAYERED: IntegrationDefinition = {
 }
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url, max: 5 })
   await migrate(pool, MIGRATIONS_DIR)
@@ -87,12 +88,13 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await new Promise<void>(resolve => server?.close(() => resolve()))
   await pool?.end()
   await db?.stop()
 })
 
-test("layer detail carries bands, snapshots and provenance", async () => {
+test("layer detail carries bands, snapshots and provenance", { skip: !DB_AVAILABLE }, async () => {
   const res = await fetch(`${base}/api/layers/drought`, { headers: { cookie } })
   assert.equal(res.status, 200)
   const layer = await res.json()
@@ -109,7 +111,7 @@ test("layer detail carries bands, snapshots and provenance", async () => {
   assert.ok(layer.footprint)
 })
 
-test("STAC: landing, collection and items describe the catalog with absolute links", async () => {
+test("STAC: landing, collection and items describe the catalog with absolute links", { skip: !DB_AVAILABLE }, async () => {
   const get = async (pathname: string) => {
     const res = await fetch(`${base}${pathname}`, { headers: { cookie } })
     return { status: res.status, type: res.headers.get("content-type"), body: await res.json() }
@@ -146,7 +148,7 @@ test("STAC: landing, collection and items describe the catalog with absolute lin
   assert.equal((await fetch(`${stac}`)).status, 401)
 })
 
-test("current snapshot is the newest whose time has arrived, not the furthest projection", async () => {
+test("current snapshot is the newest whose time has arrived, not the furthest projection", { skip: !DB_AVAILABLE }, async () => {
   const run = await pool.query(
     "INSERT INTO app.runs (integration_id, trigger, status) VALUES ('layer_src', 'manual', 'succeeded') RETURNING id"
   )
@@ -179,7 +181,7 @@ test("current snapshot is the newest whose time has arrived, not the furthest pr
   await pool.query("DELETE FROM app.raster_snapshots WHERE id = ANY($1)", [[lastYear, nextYear, later]])
 })
 
-test("layer detail 404s for unknown ids and for catalog/session mismatches", async () => {
+test("layer detail 404s for unknown ids and for catalog/session mismatches", { skip: !DB_AVAILABLE }, async () => {
   const missing = await fetch(`${base}/api/layers/no_such_layer`, { headers: { cookie } })
   assert.equal(missing.status, 404)
   // The layer is installed, not scratch, so a session scope must not find it
@@ -187,11 +189,11 @@ test("layer detail 404s for unknown ids and for catalog/session mismatches", asy
   assert.equal(scoped.status, 404)
 })
 
-test("layer detail requires a session", async () => {
+test("layer detail requires a session", { skip: !DB_AVAILABLE }, async () => {
   assert.equal((await fetch(`${base}/api/layers/drought`)).status, 401)
 })
 
-test("sample reads a pixel or rejects a bad request", async () => {
+test("sample reads a pixel or rejects a bad request", { skip: !DB_AVAILABLE }, async () => {
   assert.equal((await fetch(`${base}/api/layers/drought/sample?lon=0&lat=0&snapshot=${snapshotId}`)).status, 401)
 
   const missing = await fetch(`${base}/api/layers/drought/sample`, { headers: { cookie } })
@@ -224,7 +226,7 @@ test("sample reads a pixel or rejects a bad request", async () => {
  * and a real COG, so these assert on how far the request gets: an unknown band
  * is rejected before rendering, a known one is not.
  */
-test("tile paths resolve the band segment without swallowing the zoom", async () => {
+test("tile paths resolve the band segment without swallowing the zoom", { skip: !DB_AVAILABLE }, async () => {
   const unknown = await fetch(`${base}/tiles/drought/${snapshotId}/nope/3/4/5.png`, { headers: { cookie } })
   assert.equal(unknown.status, 404)
   assert.match((await unknown.json()).error, /unknown band "nope"/)

@@ -17,7 +17,7 @@ import { createApiToken, createUser, getTokenUser, revokeApiToken, listApiTokens
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -52,6 +52,7 @@ let bearer: string
 let runId: string
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -93,6 +94,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   server?.close()
   await pool?.end()
   await db?.stop()
@@ -103,7 +105,7 @@ function get(pathAndQuery: string): Promise<Response> {
   return fetch(`${base}${pathAndQuery}`, { headers: { authorization: `Bearer ${bearer}` } })
 }
 
-test("bearer token authenticates; garbage and revoked tokens do not", async () => {
+test("bearer token authenticates; garbage and revoked tokens do not", { skip: !DB_AVAILABLE }, async () => {
   assert.equal((await fetch(`${base}/api/tables`)).status, 401)
   assert.equal((await fetch(`${base}/api/tables`, { headers: { authorization: "Bearer dit_nope" } })).status, 401)
   assert.equal((await get("/api/tables")).status, 200)
@@ -120,7 +122,7 @@ test("bearer token authenticates; garbage and revoked tokens do not", async () =
   assert.equal(await getTokenUser(pool, throwaway), null)
 })
 
-test("expired tokens stop working", async () => {
+test("expired tokens stop working", { skip: !DB_AVAILABLE }, async () => {
   const user = (await pool.query("SELECT id FROM app.users WHERE email = 'api@example.org'")).rows[0]
   const shortLived = await createApiToken(pool, user.id, "expiring", 1)
   assert.ok(await getTokenUser(pool, shortLived))
@@ -128,14 +130,14 @@ test("expired tokens stop working", async () => {
   assert.equal(await getTokenUser(pool, shortLived), null)
 })
 
-test("tables list describes the declared schema", async () => {
+test("tables list describes the declared schema", { skip: !DB_AVAILABLE }, async () => {
   const body = await (await get("/api/tables")).json()
   const table = body.tables.find((t: { tableId: string }) => t.tableId === "q_sites")
   assert.equal(table.integrationId, "q_src")
   assert.deepEqual(table.columns.map((c: { id: string }) => c.id), ["name", "level", "visits", "geom"])
 })
 
-test("rows: filters, columns, order, limit, paging", async () => {
+test("rows: filters, columns, order, limit, paging", { skip: !DB_AVAILABLE }, async () => {
   const all = await (await get("/api/tables/q_sites/rows")).json()
   assert.equal(all.rows.length, 3)
   assert.deepEqual(all.columns, ["name", "level", "visits", "geom"])
@@ -155,7 +157,7 @@ test("rows: filters, columns, order, limit, paging", async () => {
   assert.equal((await get(`/api/tables/q_sites/rows?where=${encodeURIComponent('[{"column":"x;drop","op":"=","value":1}]')}`)).status, 400)
 })
 
-test("rows: integer columns are JSON numbers", async () => {
+test("rows: integer columns are JSON numbers", { skip: !DB_AVAILABLE }, async () => {
   const body = await (await get("/api/tables/q_sites/rows?columns=name,visits&order=name")).json()
   assert.deepEqual(body.rows, [
     { name: "spring_c", visits: null },
@@ -172,7 +174,7 @@ test("rows: integer columns are JSON numbers", async () => {
   assert.equal(csv, "name,visits\nspring_c,\nwell_a,12\nwell_b,9007199254740993\n")
 })
 
-test("rows: origin adds the integration, the run and when it loaded", async () => {
+test("rows: origin adds the integration, the run and when it loaded", { skip: !DB_AVAILABLE }, async () => {
   const origin = { _integration_id: "q_src", _run_id: runId, _loaded_at: "2026-11-29T03:57:47.000Z" }
   const body = await (await get("/api/tables/q_sites/rows?columns=name&order=name&limit=1&origin=true")).json()
   assert.deepEqual(body.columns, ["name", "_integration_id", "_run_id", "_loaded_at"])
@@ -196,7 +198,7 @@ test("rows: origin adds the integration, the run and when it loaded", async () =
   assert.equal((await (await get(`/api/tables/q_sites/rows?where=${byRun(randomUUID())}`)).json()).rows.length, 0)
 })
 
-test("rows: origin works on a table whose columns are named like a run's", async () => {
+test("rows: origin works on a table whose columns are named like a run's", { skip: !DB_AVAILABLE }, async () => {
   const client = await pool.connect()
   try {
     await client.query("BEGIN")
@@ -236,7 +238,7 @@ test("rows: origin works on a table whose columns are named like a run's", async
   ])
 })
 
-test("runs: the run a row names can be read by id", async () => {
+test("runs: the run a row names can be read by id", { skip: !DB_AVAILABLE }, async () => {
   const run = await (await get(`/api/runs/${runId}`)).json()
   assert.deepEqual(run, {
     id: runId,
@@ -281,7 +283,7 @@ test("runs: the run a row names can be read by id", async () => {
   assert.equal((await get(`/api/runs/${trial.rows[0].id}`)).status, 404)
 })
 
-test("rows: csv and geojson formats", async () => {
+test("rows: csv and geojson formats", { skip: !DB_AVAILABLE }, async () => {
   const csv = await (await get("/api/tables/q_sites/rows?format=csv&columns=name,level&order=name")).text()
   assert.equal(csv.split("\n")[0], "name,level")
   assert.match(csv, /spring_c,1\.3/)
@@ -294,7 +296,7 @@ test("rows: csv and geojson formats", async () => {
   assert.equal(wellA.properties.level, 4.2)
 })
 
-test("settings: countries list, default AOI roundtrip, role enforcement", async () => {
+test("settings: countries list, default AOI roundtrip, role enforcement", { skip: !DB_AVAILABLE }, async () => {
   const countriesRes = await (await get("/api/countries")).json()
   const mdg = countriesRes.countries.find((c: { iso3: string }) => c.iso3 === "MDG")
   assert.ok(mdg, "Madagascar in the baked-in list")
@@ -335,7 +337,7 @@ test("settings: countries list, default AOI roundtrip, role enforcement", async 
   assert.equal((await (await get("/api/settings")).json()).settings.default_aoi, null)
 })
 
-test("AOI edits are versioned definition changes with attribution", async () => {
+test("AOI edits are versioned definition changes with attribution", { skip: !DB_AVAILABLE }, async () => {
   // Viewers cannot change AOI
   const forbidden = await fetch(`${base}/api/integrations/q_src/aoi`, {
     method: "PUT",
@@ -390,7 +392,7 @@ test("AOI edits are versioned definition changes with attribution", async () => 
   assert.equal((await get("/api/integrations/nope/versions")).status, 404)
 })
 
-test("schedule and enabled are editable without the agent", async () => {
+test("schedule and enabled are editable without the agent", { skip: !DB_AVAILABLE }, async () => {
   const admin = await createUser(pool, "sched-admin@example.org", "hunter2hunter2", "admin")
   const adminBearer = await createApiToken(pool, admin.id, "sched-token")
   const put = (pathname: string, body: unknown) =>

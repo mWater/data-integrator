@@ -7,6 +7,11 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- The server tests skip, and no longer fail, where there is no database to
+  test against. With neither podman nor `TEST_DATABASE_URL`, 25 of the
+  server's test files failed with "spawn podman ENOENT"; their database tests
+  are now reported as skipped, as the contributor guide says. CI fails when a
+  test was skipped, so it still runs the whole suite. Tests only.
 - An Explore answer can be reused by another system. Explore answered a
   question on the page and showed the query it ran, but another system could
   not ask for the same data: it had to repeat the question to the assistant.

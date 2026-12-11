@@ -13,7 +13,7 @@ import pg from "pg"
 import { migrate } from "../src/migrations.js"
 import { refreshAoi, describeAoi } from "../src/aoi.js"
 import { registerRasterSql } from "../src/rasterSql.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const execFileP = promisify(execFile)
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
@@ -23,6 +23,7 @@ let pool: pg.Pool
 let storeDir: string
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({
     connectionString: db.url,
@@ -34,12 +35,13 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
   if (storeDir) await rm(storeDir, { recursive: true, force: true })
 })
 
-test("refreshAoi builds a land-only shape for a country and clears it on null", async () => {
+test("refreshAoi builds a land-only shape for a country and clears it on null", { skip: !DB_AVAILABLE }, async () => {
   await refreshAoi(pool, { bbox: [43.257, -25.571, 50.483, -12.08], countries: ["MDG"], name: "Madagascar" })
   const row = (await pool.query("SELECT name, countries, land_area_km2, boundary_version, ST_IsValid(geom) AS valid FROM data.aoi")).rows[0]
   assert.equal(row.name, "Madagascar")
@@ -60,7 +62,7 @@ test("refreshAoi builds a land-only shape for a country and clears it on null", 
   assert.equal(await describeAoi(pool), null)
 })
 
-test("refreshAoi folds Somaliland into Somalia", async () => {
+test("refreshAoi folds Somaliland into Somalia", { skip: !DB_AVAILABLE }, async () => {
   await refreshAoi(pool, { bbox: [40.964, -1.695, 51.39, 11.984], countries: ["SOM"], name: "Somalia" })
   const row = (
     await pool.query(
@@ -78,7 +80,7 @@ test("refreshAoi folds Somaliland into Somalia", async () => {
   await refreshAoi(pool, null)
 })
 
-test("aoi_stats weights coarse pixels by the part inside the boundary and reports coverage", async () => {
+test("aoi_stats weights coarse pixels by the part inside the boundary and reports coverage", { skip: !DB_AVAILABLE }, async () => {
   // Area of interest: the left half of a 2x2-degree box, so a 2-pixel-wide
   // raster has one pixel fully inside and one straddling the edge
   await refreshAoi(pool, { bbox: [10, 0, 11, 2] })
@@ -158,7 +160,7 @@ test("aoi_stats weights coarse pixels by the part inside the boundary and report
   assert.equal(cleared.mask_geom, null)
 })
 
-test("aoi_stats clip path weights whole pixels by their area at their latitude", async () => {
+test("aoi_stats clip path weights whole pixels by their area at their latitude", { skip: !DB_AVAILABLE }, async () => {
   // A box from the equator to 60N: cells near the equator are about twice
   // the area of cells near the top, so a plain pixel mean is visibly wrong
   await refreshAoi(pool, { bbox: [10, 0, 11, 60] })

@@ -20,7 +20,7 @@ import { RasterStore } from "../src/rasterStore.js"
 import { insertRunningRun, RunService } from "../src/runService.js"
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -87,6 +87,7 @@ const runner = new HeldRunner()
 let runs: RunService
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url, max: 5 })
   await migrate(pool, MIGRATIONS_DIR)
@@ -114,6 +115,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   runner.releaseAll()
   server?.close()
   await pool?.end()
@@ -149,7 +151,7 @@ async function countRuns(integrationId: string, status: string): Promise<number>
   return result.rows[0].n
 }
 
-test("an idle integration starts running at once, under its own lease", async () => {
+test("an idle integration starts running at once, under its own lease", { skip: !DB_AVAILABLE }, async () => {
   const runId = await runs.start("rs_one")
   const row = (await pool.query("SELECT status, trigger, claimed_by, attempt FROM app.runs WHERE id = $1", [runId])).rows[0]
   assert.equal(row.status, "running")
@@ -163,7 +165,7 @@ test("an idle integration starts running at once, under its own lease", async ()
   assert.equal(await settled(runId), "succeeded")
 })
 
-test("a rebuild over HTTP starts a run with the rebuild trigger; a malformed request is refused", async () => {
+test("a rebuild over HTTP starts a run with the rebuild trigger; a malformed request is refused", { skip: !DB_AVAILABLE }, async () => {
   const post = (body: unknown) =>
     fetch(`${base}/api/integrations/rs_one/run`, {
       method: "POST",
@@ -182,7 +184,7 @@ test("a rebuild over HTTP starts a run with the rebuild trigger; a malformed req
   assert.equal(await settled(runId), "succeeded")
 })
 
-test("a start while a run is going is refused with 409 and leaves no row behind", async () => {
+test("a start while a run is going is refused with 409 and leaves no row behind", { skip: !DB_AVAILABLE }, async () => {
   const runId = await runs.start("rs_one")
   const before = (await pool.query("SELECT count(*)::int AS n FROM app.runs WHERE integration_id = 'rs_one'")).rows[0].n
 
@@ -199,7 +201,7 @@ test("a start while a run is going is refused with 409 and leaves no row behind"
   assert.equal(await settled(runId), "succeeded")
 })
 
-test("a start while a run is queued is refused with 409; the queued run is left to the scheduler", async () => {
+test("a start while a run is queued is refused with 409; the queued run is left to the scheduler", { skip: !DB_AVAILABLE }, async () => {
   const queued = await pool.query(
     "INSERT INTO app.runs (integration_id, trigger, status) VALUES ('rs_one', 'cron', 'queued') RETURNING id"
   )
@@ -214,7 +216,7 @@ test("a start while a run is queued is refused with 409; the queued run is left 
   await pool.query("DELETE FROM app.runs WHERE id = $1", [queued.rows[0].id])
 })
 
-test("a direct start runs the named integration, not whatever else is queued (cli.js run)", async () => {
+test("a direct start runs the named integration, not whatever else is queued (cli.js run)", { skip: !DB_AVAILABLE }, async () => {
   await pool.query("INSERT INTO app.runs (integration_id, trigger, status, scheduled_at) VALUES ('rs_other', 'cron', 'queued', now() - interval '1 hour')")
 
   const run = await insertRunningRun(pool, "rs_one", "cli-test")
@@ -227,7 +229,7 @@ test("a direct start runs the named integration, not whatever else is queued (cl
   await pool.query("DELETE FROM app.runs WHERE integration_id = 'rs_other' AND status = 'queued'")
 })
 
-test("a snapshot download whose file is missing answers 404 and the server keeps serving", async () => {
+test("a snapshot download whose file is missing answers 404 and the server keeps serving", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, {
     ...definition("rs_layer"),
     destinations: [

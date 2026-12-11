@@ -24,7 +24,7 @@ import { AgentSessionController } from "../src/agent/controller.js"
 import { AssistantImplementation, AssistantState, initialAssistantState } from "../src/agent/assistant.js"
 import { AgentService } from "../src/agent/service.js"
 import { AgentImplementation, ToolOutcome } from "../src/agent/types.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -66,6 +66,7 @@ let db: TestDb
 let pool: pg.Pool
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -91,6 +92,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
@@ -108,7 +110,7 @@ async function runQuery(a: AssistantImplementation, state: AssistantState, sql: 
   return outcome as Required<Pick<ToolOutcome<AssistantState>, "state">> & ToolOutcome<AssistantState>
 }
 
-test("query: guards reject non-SELECT and stacked statements", async () => {
+test("query: guards reject non-SELECT and stacked statements", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const state = initialAssistantState()
   for (const sql of ["DELETE FROM asst_sites", "SELECT 1; SELECT 2", "EXPLAIN SELECT 1"]) {
@@ -118,7 +120,7 @@ test("query: guards reject non-SELECT and stacked statements", async () => {
   }
 })
 
-test("query: success stores the complete result and previews it", async () => {
+test("query: success stores the complete result and previews it", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const outcome = await runQuery(a, initialAssistantState(), "SELECT name, level FROM asst_sites ORDER BY name")
   const lines = outcome.result.split("\n")
@@ -133,14 +135,14 @@ test("query: success stores the complete result and previews it", async () => {
   assert.equal(outcome.state.nextResult, 2)
 })
 
-test("query: over-cap results are rejected, not truncated", async () => {
+test("query: over-cap results are rejected, not truncated", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const outcome = await a.execute("query", { sql: "SELECT generate_series(1, 2000) AS n" }, initialAssistantState(), () => {}, "s1")
   assert.match(outcome.result, /^Error: query failed: .*exceeds 1000 rows/)
   assert.equal(outcome.state, undefined)
 })
 
-test("query: results accumulate under fresh ids", async () => {
+test("query: results accumulate under fresh ids", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const first = await runQuery(a, initialAssistantState(), "SELECT 1::int AS one")
   const second = await runQuery(a, first.state, "SELECT 2::int AS two")
@@ -149,7 +151,7 @@ test("query: results accumulate under fresh ids", async () => {
   assert.match(second.result, /^result_id: q2/)
 })
 
-test("query results stay private; show_table is what the user sees", async () => {
+test("query results stay private; show_table is what the user sees", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const sql = "SELECT name, level FROM asst_sites ORDER BY name"
   const investigated = await runQuery(a, initialAssistantState(), sql)
@@ -163,7 +165,7 @@ test("query results stay private; show_table is what the user sees", async () =>
   assert.equal(shown.state?.results.q2.rows.length, 3)
 })
 
-test("show_table: applies the same statement guards as query", async () => {
+test("show_table: applies the same statement guards as query", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const state = initialAssistantState()
   for (const sql of ["DELETE FROM asst_sites", "SELECT 1; SELECT 2"]) {
@@ -173,7 +175,7 @@ test("show_table: applies the same statement guards as query", async () => {
   }
 })
 
-test("show_chart: validates result, columns, and pie arity", async () => {
+test("show_chart: validates result, columns, and pie arity", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const { state } = await runQuery(a, initialAssistantState(), "SELECT name, level FROM asst_sites ORDER BY name")
   const chart = { resultId: "q1", title: "Levels", type: "bar", x: "name", series: ["level"] }
@@ -191,7 +193,7 @@ test("show_chart: validates result, columns, and pie arity", async () => {
   assert.equal(ok.result, 'Chart "Levels" is shown to the user, bound to q1.')
 })
 
-test("query: counts, sums and averages are numbers", async () => {
+test("query: counts, sums and averages are numbers", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const { state } = await runQuery(
     a,
@@ -201,7 +203,7 @@ test("query: counts, sums and averages are numbers", async () => {
   assert.deepEqual(state.results.q1.rows[0], { n: 3, total: 3, mean: 4.47 })
 })
 
-test("show_chart: warns on string-valued series columns", async () => {
+test("show_chart: warns on string-valued series columns", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const { state } = await runQuery(a, initialAssistantState(), "SELECT name, level::text AS n FROM asst_sites")
   const outcome = await a.execute(
@@ -215,7 +217,7 @@ test("show_chart: warns on string-valued series columns", async () => {
   assert.match(outcome.result, /note: column "n" has non-numeric values/)
 })
 
-test("show_map: validates layers, geometry declarations, and dates", async () => {
+test("show_map: validates layers, geometry declarations, and dates", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const { state } = await runQuery(
     a,
@@ -267,7 +269,7 @@ test("show_map: validates layers, geometry declarations, and dates", async () =>
   assert.match(blanks.result, /^Map is shown/)
 })
 
-test("list_schema and lookup_country ground the model", async () => {
+test("list_schema and lookup_country ground the model", { skip: !DB_AVAILABLE }, async () => {
   const a = impl()
   const schema = await a.execute("list_schema", {}, initialAssistantState(), () => {}, randomUUID())
   assert.match(schema.result, /asst_sites: name text, level number \(m\), geom geometry/)
@@ -277,7 +279,7 @@ test("list_schema and lookup_country ground the model", async () => {
   assert.match(country.result, /Madagascar \(MDG\): bbox \[/)
 })
 
-test("controller: a chat turn stores results and block inputs, then pauses", async () => {
+test("controller: a chat turn stores results and block inputs, then pauses", { skip: !DB_AVAILABLE }, async () => {
   const model = new MockLanguageModelV4({
     doGenerate: [
       {
@@ -341,7 +343,7 @@ test("controller: a chat turn stores results and block inputs, then pauses", asy
   assert.equal((chartCall?.input as { resultId?: string })?.resultId, "q1")
 })
 
-test("controller: stepsPerRun pauses a thrashing turn; the next message runs again", async () => {
+test("controller: stepsPerRun pauses a thrashing turn; the next message runs again", { skip: !DB_AVAILABLE }, async () => {
   const always = new MockLanguageModelV4({
     doGenerate: async () => ({
       content: [{ type: "tool-call" as const, toolCallId: randomUUID(), toolName: "echo", input: JSON.stringify({ text: "x" }) }],
@@ -374,7 +376,7 @@ test("controller: stepsPerRun pauses a thrashing turn; the next message runs aga
   assert.equal(row.client_state.count, 4)
 })
 
-test("http: viewers chat with the assistant but stay blocked from design", async () => {
+test("http: viewers chat with the assistant but stay blocked from design", { skip: !DB_AVAILABLE }, async () => {
   const model = new MockLanguageModelV4({
     doGenerate: async () => ({
       content: [{ type: "text" as const, text: "Hello! Ask me about the data." }],

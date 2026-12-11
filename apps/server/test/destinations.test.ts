@@ -22,15 +22,13 @@ import {
   stageTableFile,
   tableFileFormat
 } from "../src/destinations.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const execFileP = promisify(execFile)
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
-const PODMAN = await execFileP("podman", ["--version"]).then(() => true, () => false)
-const AVAILABLE = PODMAN || !!process.env.TEST_DATABASE_URL
 const OGR = await execFileP("ogr2ogr", ["--version"]).then(() => true, () => false)
-const FILES_AVAILABLE = AVAILABLE && OGR
+const FILES_AVAILABLE = DB_AVAILABLE && OGR
 
 let db: TestDb
 let pool: pg.Pool
@@ -54,7 +52,7 @@ const MERGE_SPEC: TableDestination = {
 }
 
 before(async () => {
-  if (!AVAILABLE) return
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url, max: 5 })
   await migrate(pool, MIGRATIONS_DIR)
@@ -62,12 +60,12 @@ before(async () => {
 }, { timeout: 120_000 })
 
 after(async () => {
-  if (!AVAILABLE) return
+  if (!DB_AVAILABLE) return
   await pool.end()
   await db.stop()
 })
 
-test("ensureTable creates the table with system columns and indexes", { skip: !AVAILABLE }, async () => {
+test("ensureTable creates the table with system columns and indexes", { skip: !DB_AVAILABLE }, async () => {
   await ensureTable(pool as unknown as pg.ClientBase, MERGE_SPEC)
   const cols = await pool.query(
     `SELECT column_name, data_type FROM information_schema.columns
@@ -82,7 +80,7 @@ test("ensureTable creates the table with system columns and indexes", { skip: !A
   assert.ok(indexNames.some(n => n.includes("gist")), "geometry gist index")
 })
 
-test("merge upserts on mergeColumns and stamps _run_id", { skip: !AVAILABLE }, async () => {
+test("merge upserts on mergeColumns and stamps _run_id", { skip: !DB_AVAILABLE }, async () => {
   const rows = [
     { code: "w1", level: 3.5, count: 10, measured_at: "2026-01-01T00:00:00Z", location: { type: "Point", coordinates: [45.2, -19.1] }, extra: { a: 1 } },
     { code: "w2", level: 1.25, count: 20, measured_at: "2026-01-02T00:00:00Z", location: null, extra: null }
@@ -105,7 +103,7 @@ test("merge upserts on mergeColumns and stamps _run_id", { skip: !AVAILABLE }, a
   assert.equal(result.rows[0].count, "10")
 })
 
-test("additive evolution adds new columns only", { skip: !AVAILABLE }, async () => {
+test("additive evolution adds new columns only", { skip: !DB_AVAILABLE }, async () => {
   const evolved: TableDestination = {
     ...MERGE_SPEC,
     columns: [...MERGE_SPEC.columns, { id: "status", type: "enum", enumValues: [{ id: "ok", name: "OK" }] }]
@@ -314,7 +312,7 @@ test("orphan staging: a crashed run's tables go, a running run's stay", { skip: 
   assert.equal(await dropOrphanStagedTables(pool), 1)
 })
 
-test("replace swaps atomically and renames carried indexes", { skip: !AVAILABLE }, async () => {
+test("replace swaps atomically and renames carried indexes", { skip: !DB_AVAILABLE }, async () => {
   const spec: TableDestination = {
     kind: "table",
     tableId: "totals",

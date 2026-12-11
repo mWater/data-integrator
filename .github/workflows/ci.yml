@@ -59,7 +59,17 @@ jobs:
           podman pull -q ghcr.io/osgeo/gdal:alpine-small-latest
           podman pull -q docker.io/postgis/postgis:16-3.4
 
-      - run: pnpm test
+      # A test skips itself where podman, gVisor, a runtime image or a database
+      # is missing. This job has them all, so a skipped test means part of the
+      # suite did not run, and the job fails
+      - name: Test, with nothing skipped
+        run: |
+          set -o pipefail
+          pnpm test 2>&1 | tee "$RUNNER_TEMP/test.log"
+          if grep -E ' test: (#|ℹ) skipped [1-9]' "$RUNNER_TEMP/test.log"; then
+            echo "::error::Tests were skipped: CI must run the whole suite"
+            exit 1
+          fi
 
       # Times fixed operations on synthetic data and fails only on a gross
       # regression; the table of timings is in the job summary

@@ -29,7 +29,7 @@ import { enqueueDueRuns } from "../src/scheduler.js"
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
 import { getWebhookToken, receiveWebhook } from "../src/webhooks.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -132,6 +132,7 @@ const runner = new ScriptedRunner()
 const MAX_MB = 1
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url, max: 8 })
   await migrate(pool, MIGRATIONS_DIR)
@@ -180,6 +181,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   runner.release()
   server?.close()
   await pool?.end()
@@ -260,7 +262,7 @@ test("validateDefinition checks file slot ids and accept lists", () => {
   assert.throws(() => validateDefinition(fileDefinition("bad", { files: { sheet: { accept: [] } } })), /non-empty list/)
 })
 
-test("an upload is refused before its body is sent, and accepted ones are asked for it", async () => {
+test("an upload is refused before its body is sent, and accepted ones are asked for it", { skip: !DB_AVAILABLE }, async () => {
   const csv = "name,lat\nWell 1,1.5\n"
   const target = (slot: string, filename: string, run = "true") =>
     `/api/integrations/inv/files/${slot}?${new URLSearchParams({ filename, run })}`
@@ -284,7 +286,7 @@ test("an upload is refused before its body is sent, and accepted ones are asked 
   assert.deepEqual(staged, { continued: true, status: 201 })
 })
 
-test("an upload stores a version, runs against it, and makes it current", async () => {
+test("an upload stores a version, runs against it, and makes it current", { skip: !DB_AVAILABLE }, async () => {
   const csv = "name,lat\nWell 1,1.5\nWell 2,2.5\n"
   const { status, body } = await upload("inv", "inventory", "Inventory 2026.csv", csv, true)
   assert.equal(status, 201, JSON.stringify(body))
@@ -307,7 +309,7 @@ test("an upload stores a version, runs against it, and makes it current", async 
   assert.ok((await readdir(fileRoot)).includes(`${body.version.id}.csv`))
 })
 
-test("a failed run records the file it read and leaves current alone", async () => {
+test("a failed run records the file it read and leaves current alone", { skip: !DB_AVAILABLE }, async () => {
   const before = await currentOf("inv", "inventory")
   runner.modes.push("fail")
   const { body } = await upload("inv", "inventory", "drifted.xlsx", "not really xlsx", true)
@@ -318,7 +320,7 @@ test("a failed run records the file it read and leaves current alone", async () 
   assert.equal(await currentOf("inv", "inventory"), before)
 })
 
-test("pinned runs queue behind a running one and merge into the queued run", async () => {
+test("pinned runs queue behind a running one and merge into the queued run", { skip: !DB_AVAILABLE }, async () => {
   runner.modes.push("hold")
   const first = await upload("inv", "inventory", "v.csv", "first\n", true)
   assert.equal(first.body.run.status, "running")
@@ -346,7 +348,7 @@ test("pinned runs queue behind a running one and merge into the queued run", asy
   assert.equal(await currentOf("inv", "inventory"), third.body.version.id)
 })
 
-test("a queued run ignores pins for a slot the definition dropped before it started", async () => {
+test("a queued run ignores pins for a slot the definition dropped before it started", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, fileDefinition("dropped_slot"))
   runner.modes.push("hold")
   const first = await upload("dropped_slot", "inventory", "v.csv", "first\n", true)
@@ -364,7 +366,7 @@ test("a queued run ignores pins for a slot the definition dropped before it star
   assert.deepEqual(runner.last.files, {})
 })
 
-test("revert: a run pinning an older version makes it current on success; foreign pins are refused", async () => {
+test("revert: a run pinning an older version makes it current on success; foreign pins are refused", { skip: !DB_AVAILABLE }, async () => {
   const listing = await (await call("/api/integrations/inv/files", editor)).json()
   const versions = listing.slots[0].versions as { id: string; version: number }[]
   const v1 = versions.find(v => v.version === 2)! // v1 was the staged pdf; v2 the first real upload
@@ -398,7 +400,7 @@ test("revert: a run pinning an older version makes it current on success; foreig
   assert.equal(foreign.status, 400)
 })
 
-test("an empty slot refuses manual runs and is skipped by cron and webhooks", async () => {
+test("an empty slot refuses manual runs and is skipped by cron and webhooks", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, fileDefinition("inv_empty", { trigger: { cron: "* * * * *", webhook: true } }))
   const manual = await call("/api/integrations/inv_empty/run", editor, { method: "POST" })
   assert.equal(manual.status, 400)
@@ -413,7 +415,7 @@ test("an empty slot refuses manual runs and is skipped by cron and webhooks", as
   assert.equal(events.rows[0].n, 1, "the event waits for the upload's run")
 })
 
-test("viewers see versions without filenames or uploaders; downloads are editor-only and inert", async () => {
+test("viewers see versions without filenames or uploaders; downloads are editor-only and inert", { skip: !DB_AVAILABLE }, async () => {
   const asViewer = (await (await call("/api/integrations/inv/files", viewer)).json()).slots[0]
   assert.equal(asViewer.versions[0].filename, null)
   assert.equal(asViewer.versions[0].uploadedBy, null)
@@ -440,7 +442,7 @@ test("viewers see versions without filenames or uploaders; downloads are editor-
   assert.equal((await call(`/api/integrations/inv/files/other/versions/${latest.id}/download`, editor)).status, 404)
 })
 
-test("an upload past the cap gets 413 and leaves nothing behind", async () => {
+test("an upload past the cap gets 413 and leaves nothing behind", { skip: !DB_AVAILABLE }, async () => {
   const before = (await pool.query("SELECT count(*)::int AS n FROM app.file_versions")).rows[0].n
   const { status, body } = await upload("inv", "inventory", "big.csv", Buffer.alloc(MAX_MB * 1024 * 1024 + 4096, 97), false)
   assert.equal(status, 413)
@@ -449,7 +451,7 @@ test("an upload past the cap gets 413 and leaves nothing behind", async () => {
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM app.file_versions")).rows[0].n, before)
 })
 
-test("purge refuses current and in-use versions, then deletes the bytes and keeps the row", async () => {
+test("purge refuses current and in-use versions, then deletes the bytes and keeps the row", { skip: !DB_AVAILABLE }, async () => {
   const { purgeVersion } = await import("../src/files.js")
   const current = (await currentOf("inv", "inventory"))!
   await assert.rejects(purgeVersion(pool, files, current, "admin@example.org"), /is the current version/)
@@ -483,7 +485,7 @@ test("purge refuses current and in-use versions, then deletes the bytes and keep
   assert.match((await pinned.json()).error, /was purged/)
 })
 
-test("store cleanup removes only old leftovers with no live row", async () => {
+test("store cleanup removes only old leftovers with no live row", { skip: !DB_AVAILABLE }, async () => {
   const live = (await pool.query("SELECT id, ext FROM app.file_versions WHERE purged_at IS NULL LIMIT 1")).rows[0]
   const orphan = path.join(fileRoot, "0f0f0f0f-1111-4222-8333-444455556666.csv")
   const youngOrphan = path.join(fileRoot, "1f0f0f0f-1111-4222-8333-444455556666.csv")
@@ -504,7 +506,7 @@ test("store cleanup removes only old leftovers with no live row", async () => {
   assert.deepEqual(await readdir(path.join(fileRoot, ".jobs")), [])
 })
 
-test("deleting an integration deletes its file versions and their bytes", async () => {
+test("deleting an integration deletes its file versions and their bytes", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, fileDefinition("inv_doomed"))
   const { body } = await upload("inv_doomed", "inventory", "d.csv", "doomed\n", false)
   const response = await call("/api/integrations/inv_doomed", editor, { method: "DELETE" })
@@ -533,7 +535,7 @@ async function attach(sessionId: string, slot: string, filename: string, body: s
   return (await response.json()).version
 }
 
-test("a new session's attachment waits for its draft row, then the integration adopts it", async () => {
+test("a new session's attachment waits for its draft row, then the integration adopts it", { skip: !DB_AVAILABLE }, async () => {
   const sessionId = await designerSession(initialDesignerState())
   const version = await attach(sessionId, "points", "Points.xlsx", "sheet bytes")
   const owned = await pool.query("SELECT integration_id, session_id FROM app.file_versions WHERE id = $1", [version.id])
@@ -576,7 +578,7 @@ test("a new session's attachment waits for its draft row, then the integration a
   )
 })
 
-test("runs read the session's pins; finish needs the cold run's files and runs them in production", async () => {
+test("runs read the session's pins; finish needs the cold run's files and runs them in production", { skip: !DB_AVAILABLE }, async () => {
   const sessionId = await designerSession(initialDesignerState())
   const v1 = await attach(sessionId, "sheet", "a.csv", "first,file\n")
   let state = (await designer.prepareMessage(sessionId, initialDesignerState(), "go", [{ slot: "sheet", versionId: v1.id }])).state
@@ -629,7 +631,7 @@ test("runs read the session's pins; finish needs the cold run's files and runs t
   assert.equal(await currentOf("sheet_rows", "sheet"), v2.id)
 })
 
-test("a session on an installed integration starts with the files its latest run read", async () => {
+test("a session on an installed integration starts with the files its latest run read", { skip: !DB_AVAILABLE }, async () => {
   const latestRun = await pool.query(
     "SELECT inputs->'files'->'inventory'->>'versionId' AS id FROM app.runs WHERE integration_id = 'inv' AND inputs ? 'files' ORDER BY scheduled_at DESC LIMIT 1"
   )
@@ -642,7 +644,7 @@ test("a session on an installed integration starts with the files its latest run
   assert.equal(prepared.state.filesNote, false)
 })
 
-test("viewers cannot open or list design sessions", async () => {
+test("viewers cannot open or list design sessions", { skip: !DB_AVAILABLE }, async () => {
   const sessionId = await agent.createSession("inv")
   assert.equal((await call(`/api/sessions/${sessionId}`, viewer)).status, 403)
   assert.equal((await call(`/api/sessions/${sessionId}`, editor)).status, 200)
@@ -652,7 +654,7 @@ test("viewers cannot open or list design sessions", async () => {
   assert.equal(upload.status, 403)
 })
 
-test("an upload the client abandons midway leaves no partial file and no version", async () => {
+test("an upload the client abandons midway leaves no partial file and no version", { skip: !DB_AVAILABLE }, async () => {
   const before = (await pool.query("SELECT count(*)::int AS n FROM app.file_versions")).rows[0].n
   await new Promise<void>(resolve => {
     const req = httpRequest(`${base}/api/integrations/inv/files/inventory?filename=cut.csv&run=false`, {
@@ -674,7 +676,7 @@ test("an upload the client abandons midway leaves no partial file and no version
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM app.file_versions")).rows[0].n, before)
 })
 
-test("session labels skip the file notes prepended to the first message", async () => {
+test("session labels skip the file notes prepended to the first message", { skip: !DB_AVAILABLE }, async () => {
   const sessionId = await agent.createSession("inv")
   const note = '[Uploaded a.csv (v3, 10 bytes) to file slot "inventory"; snippets and runs see it at /in/files/inventory.csv]'
   await pool.query("UPDATE app.agent_sessions SET messages = $2 WHERE id = $1", [
@@ -686,7 +688,7 @@ test("session labels skip the file notes prepended to the first message", async 
   assert.equal((await agent.getSession(sessionId))?.firstMessage, "Why did the last run fail?")
 })
 
-test("staging a body whose client already left settles at once and leaves nothing", async () => {
+test("staging a body whose client already left settles at once and leaves nothing", { skip: !DB_AVAILABLE }, async () => {
   const { PassThrough } = await import("node:stream")
   const body = new PassThrough()
   body.destroy()
@@ -698,7 +700,7 @@ test("staging a body whose client already left settles at once and leaves nothin
   assert.deepEqual(after.filter(name => !before.includes(name)), [])
 })
 
-test("a long filename is shortened without losing its extension", async () => {
+test("a long filename is shortened without losing its extension", { skip: !DB_AVAILABLE }, async () => {
   const name = `${"a".repeat(300)}.final report.csv`
   const { status, body } = await upload("inv", "inventory", name, "x\n", false)
   assert.equal(status, 201)
@@ -708,7 +710,7 @@ test("a long filename is shortened without losing its extension", async () => {
   assert.equal(row.rows[0].ext, ".csv")
 })
 
-test("finish refuses to certify a version older than the slot's current one", async () => {
+test("finish refuses to certify a version older than the slot's current one", { skip: !DB_AVAILABLE }, async () => {
   // The session starts from the version the latest run read
   const sessionId = await agent.createSession("sheet_rows")
   let state = (await agent.getSession(sessionId))!.state as DesignerState
@@ -729,7 +731,7 @@ test("finish refuses to certify a version older than the slot's current one", as
   assert.equal(await currentOf("sheet_rows", "sheet"), newer.body.version.id, "nothing reverted")
 })
 
-test("a new session cannot name its draft after another session's unsaved draft", async () => {
+test("a new session cannot name its draft after another session's unsaved draft", { skip: !DB_AVAILABLE }, async () => {
   const definitionJson = JSON.stringify({ id: "shared_name", name: "Shared", trigger: {}, runtime: "python", destinations: "invalid", contract: 2 })
   const first = await designerSession(initialDesignerState())
   const firstWrite = await designer.execute("write_definition", { definitionJson }, initialDesignerState(), () => {}, first)
@@ -740,7 +742,7 @@ test("a new session cannot name its draft after another session's unsaved draft"
   assert.match(secondWrite.result, /being designed in another session/)
 })
 
-test("deleting an abandoned design session frees its id and its uploads; only its creator may", async () => {
+test("deleting an abandoned design session frees its id and its uploads; only its creator may", { skip: !DB_AVAILABLE }, async () => {
   const definitionJson = JSON.stringify({ id: "abandoned_name", name: "A", trigger: {}, runtime: "python", destinations: "invalid", contract: 2 })
   const abandoned = await designerSession(initialDesignerState())
   const write = await designer.execute("write_definition", { definitionJson }, initialDesignerState(), () => {}, abandoned)
@@ -762,7 +764,7 @@ test("deleting an abandoned design session frees its id and its uploads; only it
   assert.doesNotMatch(claimed.result, /another session/)
 })
 
-test("a design session whose integration exists is not deleted; deleting the integration frees the id", async () => {
+test("a design session whose integration exists is not deleted; deleting the integration frees the id", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, fileDefinition("installed_name"))
   const session = await designerSession(initialDesignerState("installed_name"))
   await pool.query("UPDATE app.agent_sessions SET user_id = $2 WHERE id = $1", [session, editorId])

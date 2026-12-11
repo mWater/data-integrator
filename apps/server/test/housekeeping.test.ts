@@ -15,7 +15,7 @@ import { createUser } from "../src/auth.js"
 import { RasterStore } from "../src/rasterStore.js"
 import { draftSchema } from "../src/scratch.js"
 import { sweepHousekeeping } from "../src/housekeeping.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -34,17 +34,19 @@ let db: TestDb
 let pool: pg.Pool
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
 
-test("housekeeping trims what only grows and keeps what is live", async () => {
+test("housekeeping trims what only grows and keeps what is live", { skip: !DB_AVAILABLE }, async () => {
   const user = await createUser(pool, "tidy@example.org", "hunter2hunter2", "editor")
   await pool.query(
     `INSERT INTO app.auth_sessions (token_hash, user_id, expires_at) VALUES ('old', $1, now() - interval '1 day'), ('live', $1, now() + interval '1 day')`,

@@ -23,7 +23,7 @@ import { randomBytes } from "node:crypto"
 import { setSecret } from "../src/secrets.js"
 import { createDraftSchema, draftSchema } from "../src/scratch.js"
 import { aiTokenBudget, aiUsageToday, saveAiLimits } from "../src/aiLimits.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 /** Secret key for credential tests. */
 const SECRET_KEY = randomBytes(32)
@@ -34,12 +34,14 @@ let db: TestDb
 let pool: pg.Pool
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
@@ -73,7 +75,7 @@ function echoImplementation(model: MockLanguageModelV4, finishOnEcho = false): A
   }
 }
 
-test("controller: tool call round-trip, persistence, and pause on plain text", async () => {
+test("controller: tool call round-trip, persistence, and pause on plain text", { skip: !DB_AVAILABLE }, async () => {
   const model = new MockLanguageModelV4({
     doGenerate: [
       {
@@ -112,7 +114,7 @@ test("controller: tool call round-trip, persistence, and pause on plain text", a
   assert.equal(row.messages[2].content[0].output.value, "echo:hello")
 })
 
-test("controller: daily token caps record usage and refuse model calls once reached", async () => {
+test("controller: daily token caps record usage and refuse model calls once reached", { skip: !DB_AVAILABLE }, async () => {
   const text = { content: [{ type: "text" as const, text: "ok" }], finishReason: "stop" as const, usage: USAGE, warnings: [] }
   const model = new MockLanguageModelV4({ doGenerate: [text, text] })
   const controller = new AgentSessionController(pool, echoImplementation(model), aiTokenBudget(pool))
@@ -134,7 +136,7 @@ test("controller: daily token caps record usage and refuse model calls once reac
   assert.equal((await controller.sendMessage(sessionId, "third")).reason, "awaiting_user")
 })
 
-test("controller: a finishing tool marks the session finished but it stays continuable", async () => {
+test("controller: a finishing tool marks the session finished but it stays continuable", { skip: !DB_AVAILABLE }, async () => {
   const model = new MockLanguageModelV4({
     doGenerate: [
       {
@@ -161,7 +163,7 @@ test("controller: a finishing tool marks the session finished but it stays conti
   assert.equal(after.status, "paused")
 })
 
-test("controller: a pausing tool stops the loop as awaiting_user", async () => {
+test("controller: a pausing tool stops the loop as awaiting_user", { skip: !DB_AVAILABLE }, async () => {
   const model = new MockLanguageModelV4({
     doGenerate: [
       {
@@ -191,7 +193,7 @@ test("controller: a pausing tool stops the loop as awaiting_user", async () => {
   assert.equal(row.usage.steps, 1)
 })
 
-test("controller: steering lands at the next step boundary", async () => {
+test("controller: steering lands at the next step boundary", { skip: !DB_AVAILABLE }, async () => {
   const model = new MockLanguageModelV4({
     doGenerate: [
       {
@@ -217,7 +219,7 @@ test("controller: steering lands at the next step boundary", async () => {
   assert.equal(row.messages[3].content, "actually include units")
 })
 
-test("controller: stop before tool execution cancels the calls", async () => {
+test("controller: stop before tool execution cancels the calls", { skip: !DB_AVAILABLE }, async () => {
   const model = new MockLanguageModelV4({
     doGenerate: [
       {
@@ -257,7 +259,7 @@ test("controller: stop before tool execution cancels the calls", async () => {
   assert.match(last.content[0].output.value, /Cancelled/)
 })
 
-test("controller: stop at the iteration top pauses without a model call", async () => {
+test("controller: stop at the iteration top pauses without a model call", { skip: !DB_AVAILABLE }, async () => {
   const model = new MockLanguageModelV4({ doGenerate: [] })
   const controller = new AgentSessionController(pool, echoImplementation(model))
   const sessionId = await controller.createSession({ count: 0 })
@@ -269,7 +271,7 @@ test("controller: stop at the iteration top pauses without a model call", async 
   assert.equal(row.messages.at(-1).role, "user")
 })
 
-test("controller: a loop crash persists the session as paused with the error", async () => {
+test("controller: a loop crash persists the session as paused with the error", { skip: !DB_AVAILABLE }, async () => {
   const broken = new MockLanguageModelV4({
     doGenerate: () => {
       throw new Error("provider exploded")
@@ -296,7 +298,7 @@ test("controller: a loop crash persists the session as paused with the error", a
   assert.equal(cleared.error, null)
 })
 
-test("designer: ask_user pauses with valid options and rejects degenerate input", async () => {
+test("designer: ask_user pauses with valid options and rejects degenerate input", { skip: !DB_AVAILABLE }, async () => {
   const designer = bareDesigner()
   const state = initialDesignerState("demo")
 
@@ -318,7 +320,7 @@ test("designer: ask_user pauses with valid options and rejects degenerate input"
   assert.match(noQuestion.result, /question is required/)
 })
 
-test("designer: skills index in the system prompt, read_skill serves full text", async () => {
+test("designer: skills index in the system prompt, read_skill serves full text", { skip: !DB_AVAILABLE }, async () => {
   // Without a skills dir: no index section, tool degrades gracefully
   const bare = bareDesigner()
   assert.ok(!bare.system().includes("# Skills"))
@@ -350,7 +352,7 @@ test("designer: skills index in the system prompt, read_skill serves full text",
   assert.match(unknown.result, /chirps_source/)
 })
 
-test("designer: lookup_country serves baked-in boxes by name or ISO3", async () => {
+test("designer: lookup_country serves baked-in boxes by name or ISO3", { skip: !DB_AVAILABLE }, async () => {
   const designer = bareDesigner()
   const state = initialDesignerState("demo")
 
@@ -394,7 +396,7 @@ const noEvents = () => {}
 /** Session id for direct designer.execute calls (keys scratch areas). */
 const SID = "9f28c9a2-1111-4222-8333-444455556666"
 
-test("designer: edit_code exact-string semantics", async () => {
+test("designer: edit_code exact-string semantics", { skip: !DB_AVAILABLE }, async () => {
   const designer = bareDesigner()
   const state = initialDesignerState("demo")
 
@@ -416,7 +418,7 @@ test("designer: edit_code exact-string semantics", async () => {
   assert.equal((edit.state as DesignerState).definition.code, "a = 1\nb = 3\n")
 })
 
-test("designer: write_definition preserves id and code, reports validation", async () => {
+test("designer: write_definition preserves id and code, reports validation", { skip: !DB_AVAILABLE }, async () => {
   const designer = bareDesigner()
   const state = initialDesignerState("demo")
   state.definition.code = "keep me"
@@ -471,7 +473,7 @@ test("designer: write_definition preserves id and code, reports validation", asy
   assert.match(wrongVocab.result, /INVALID: Invalid action/)
 })
 
-test("designer: finish is rejected without a cold run of the current definition", async () => {
+test("designer: finish is rejected without a cold run of the current definition", { skip: !DB_AVAILABLE }, async () => {
   const designer = bareDesigner()
   const state = initialDesignerState("demo")
 
@@ -484,7 +486,7 @@ test("designer: finish is rejected without a cold run of the current definition"
   assert.equal(staleRejected.finished, undefined)
 })
 
-test("service: create, send, event fanout, and detail reporting", async () => {
+test("service: create, send, event fanout, and detail reporting", { skip: !DB_AVAILABLE }, async () => {
   const model = new MockLanguageModelV4({
     doGenerate: [
       {
@@ -552,7 +554,7 @@ test("service: create, send, event fanout, and detail reporting", async () => {
   assert.equal(unbound?.firstMessage, null)
 })
 
-test("designer: an unbound draft is named by the first write_definition", async () => {
+test("designer: an unbound draft is named by the first write_definition", { skip: !DB_AVAILABLE }, async () => {
   const designer = bareDesigner()
   const state = initialDesignerState()
 
@@ -595,7 +597,7 @@ test("designer: an unbound draft is named by the first write_definition", async 
   assert.equal((renamed.state as DesignerState).definition.id, "fresh_name")
 })
 
-test("integrations API: list and detail reflect an installed definition", async () => {
+test("integrations API: list and detail reflect an installed definition", { skip: !DB_AVAILABLE }, async () => {
   const definition: IntegrationDefinition = {
     id: "api_demo",
     name: { _base: "en", en: "API Demo" },
@@ -627,7 +629,7 @@ test("integrations API: list and detail reflect an installed definition", async 
   assert.equal(await getIntegration(pool, "nope"), null)
 })
 
-test("sources: the catalog lists destination tables of installed integrations", async () => {
+test("sources: the catalog lists destination tables of installed integrations", { skip: !DB_AVAILABLE }, async () => {
   const sources = await listSources(pool)
   const table = sources.find(s => s.kind === "table" && s.id === "api_demo_rows")
   assert.ok(table)
@@ -638,7 +640,7 @@ test("sources: the catalog lists destination tables of installed integrations", 
   assert.equal(table.updatedAt, null)
 })
 
-test("integrations: design-session installs stay draft until promoted", async () => {
+test("integrations: design-session installs stay draft until promoted", { skip: !DB_AVAILABLE }, async () => {
   const definition: IntegrationDefinition = {
     id: "draft_demo",
     name: { _base: "en", en: "Draft Demo" },
@@ -661,7 +663,7 @@ test("integrations: design-session installs stay draft until promoted", async ()
   assert.equal((await getIntegration(pool, "draft_demo"))?.status, "draft")
 })
 
-test("designer: query_table rejects non-SELECT and runs read-only", async () => {
+test("designer: query_table rejects non-SELECT and runs read-only", { skip: !DB_AVAILABLE }, async () => {
   const designer = bareDesigner()
   const bad = await designer.execute("query_table", { sql: "DELETE FROM data.x" }, initialDesignerState("demo"), noEvents, SID)
   assert.match(bad.result, /SELECT/)
@@ -717,7 +719,7 @@ async function savedDraft(designer: DesignerImplementation, id: string): Promise
   return written.state as DesignerState
 }
 
-test("designer: request_secrets declares names, pauses, and reports already-set ones", async () => {
+test("designer: request_secrets declares names, pauses, and reports already-set ones", { skip: !DB_AVAILABLE }, async () => {
   const designer = keyedDesigner()
 
   const unbound = await designer.execute("request_secrets", { secrets: [{ name: "k", purpose: "p" }] }, initialDesignerState(), noEvents, SID)
@@ -778,7 +780,7 @@ test("designer: request_secrets declares names, pauses, and reports already-set 
   assert.match(again.result, /already set: api_key/)
 })
 
-test("designer: a run with a missing credential is refused before any job, pointing at request_secrets", async () => {
+test("designer: a run with a missing credential is refused before any job, pointing at request_secrets", { skip: !DB_AVAILABLE }, async () => {
   const designer = keyedDesigner()
   const state = await savedDraft(designer, "secretdemo_missing")
   state.definition = { ...state.definition, secrets: ["nope_key"], code: "def run(ctx): ..." }

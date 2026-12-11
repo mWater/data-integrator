@@ -9,7 +9,7 @@ import pg from "pg"
 import { IntegrationDefinition } from "@data-integrator/definitions"
 import { migrate } from "../src/migrations.js"
 import { installIntegration } from "../src/install.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -28,17 +28,19 @@ let db: TestDb
 let pool: pg.Pool
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
 
-test("install archives what the row holds when a design session rewrote it in place", async () => {
+test("install archives what the row holds when a design session rewrote it in place", { skip: !DB_AVAILABLE }, async () => {
   assert.equal((await installIntegration(pool, DRAFT, "draft")).version, 1)
   // Design sessions write the draft's row directly, without archiving
   const edited = { ...DRAFT, code: "def run(ctx): return {'data': {}}" }

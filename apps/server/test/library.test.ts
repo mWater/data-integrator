@@ -15,7 +15,7 @@ import { createApiToken, createUser } from "../src/auth.js"
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
 
@@ -43,6 +43,7 @@ let viewerBearer: string
 let editorBearer: string
 
 before(async () => {
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url })
   await migrate(pool, MIGRATIONS_DIR)
@@ -71,6 +72,7 @@ before(async () => {
 })
 
 after(async () => {
+  if (!DB_AVAILABLE) return
   server?.close()
   await pool?.end()
   await db?.stop()
@@ -84,7 +86,7 @@ function call(pathname: string, bearer: string, init?: RequestInit): Promise<Res
   })
 }
 
-test("library: browse, role-gated install, update detection with carry-over", async () => {
+test("library: browse, role-gated install, update detection with carry-over", { skip: !DB_AVAILABLE }, async () => {
   // Browse: entry visible, not installed
   const initial = await (await call("/api/library", viewerBearer)).json()
   assert.equal(initial.entries.length, 1)
@@ -148,7 +150,7 @@ test("library: browse, role-gated install, update detection with carry-over", as
   assert.equal((await call("/api/library/nope/install", editorBearer, { method: "POST", body: "{}" })).status, 404)
 })
 
-test("settings: editors set values as versioned edits; library updates keep the ones still valid", async () => {
+test("settings: editors set values as versioned edits; library updates keep the ones still valid", { skip: !DB_AVAILABLE }, async () => {
   const label = { _base: "en", en: "Months" }
   const withSettings = (max: number) => ({
     ...DEFINITION,

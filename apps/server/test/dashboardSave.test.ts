@@ -3,8 +3,6 @@
 
 import { test, before, after } from "node:test"
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
-import { promisify } from "node:util"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import pg from "pg"
@@ -14,13 +12,9 @@ import { DashboardAgentState, DashboardImplementation, saveDashboardSession } fr
 import { AgentService } from "../src/agent/service.js"
 import { checkStoredQueries, DashboardQuery } from "../src/dashboards/queries.js"
 import { listDashboards, renameDashboard } from "../src/dashboards/service.js"
-import { startTestDb, TestDb } from "./helpers/pg.js"
+import { DB_AVAILABLE, startTestDb, TestDb } from "./helpers/pg.js"
 
-const execFileP = promisify(execFile)
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations")
-
-const PODMAN = await execFileP("podman", ["--version"]).then(() => true, () => false)
-const AVAILABLE = PODMAN || !!process.env.TEST_DATABASE_URL
 
 let db: TestDb
 let pool: pg.Pool
@@ -72,7 +66,7 @@ const stateOf = async (id: string) =>
   (await pool.query("SELECT client_state FROM app.agent_sessions WHERE id = $1", [id])).rows[0].client_state as DashboardAgentState
 
 before(async () => {
-  if (!AVAILABLE) return
+  if (!DB_AVAILABLE) return
   db = await startTestDb()
   pool = new pg.Pool({ connectionString: db.url, max: 5 })
   await migrate(pool, MIGRATIONS_DIR)
@@ -86,12 +80,12 @@ before(async () => {
 }, { timeout: 120_000 })
 
 after(async () => {
-  if (!AVAILABLE) return
+  if (!DB_AVAILABLE) return
   await pool?.end()
   await db?.stop()
 })
 
-test("first save takes the agent's proposal, binds the session and clears unsaved", { skip: !AVAILABLE }, async () => {
+test("first save takes the agent's proposal, binds the session and clears unsaved", { skip: !DB_AVAILABLE }, async () => {
   const id = await session(draft())
   const result = await saveDashboardSession(pool, id, {})
   assert.ok(result.ok, result.ok ? "" : result.error)
@@ -121,7 +115,7 @@ test("first save takes the agent's proposal, binds the session and clears unsave
   assert.equal(author.rows[0].created_by, user.rows[0].id)
 })
 
-test("a new draft cannot take an address another dashboard already has", { skip: !AVAILABLE }, async () => {
+test("a new draft cannot take an address another dashboard already has", { skip: !DB_AVAILABLE }, async () => {
   const id = await session(draft())
   const clash = await saveDashboardSession(pool, id, {})
   assert.equal(clash.ok, false)
@@ -136,7 +130,7 @@ test("a new draft cannot take an address another dashboard already has", { skip:
   assert.equal((await stateOf(id)).name, "North")
 })
 
-test("a draft whose latest build failed cannot be saved", { skip: !AVAILABLE }, async () => {
+test("a draft whose latest build failed cannot be saved", { skip: !DB_AVAILABLE }, async () => {
   const id = await session(draft({ build: { rev: 2, ok: false, errors: ["boom"] }, proposed: { id: "broken", name: "Broken" } }))
   const result = await saveDashboardSession(pool, id, {})
   assert.equal(result.ok, false)
@@ -144,7 +138,7 @@ test("a draft whose latest build failed cannot be saved", { skip: !AVAILABLE }, 
   assert.equal((await pool.query("SELECT 1 FROM app.dashboards WHERE id = 'broken'")).rows.length, 0)
 })
 
-test("checkStoredQueries runs each query with no filter set and names the ones that fail", { skip: !AVAILABLE }, async () => {
+test("checkStoredQueries runs each query with no filter set and names the ones that fail", { skip: !DB_AVAILABLE }, async () => {
   const required: DashboardQuery = {
     name: "one_site",
     sql: "SELECT level FROM dq_sites WHERE name = $1",
@@ -178,7 +172,7 @@ test("checkStoredQueries runs each query with no filter set and names the ones t
   ])
 })
 
-test("a draft with a query that fails cannot be saved", { skip: !AVAILABLE }, async () => {
+test("a draft with a query that fails cannot be saved", { skip: !DB_AVAILABLE }, async () => {
   const id = await session(draft({ queries: [GOOD, BAD], proposed: { id: "cunene", name: "Cunene" } }))
   const refused = await saveDashboardSession(pool, id, {})
   assert.equal(refused.ok, false)
@@ -199,7 +193,7 @@ test("a draft with a query that fails cannot be saved", { skip: !AVAILABLE }, as
   assert.ok(saved.ok, saved.ok ? "" : saved.error)
 })
 
-test("set_queries stores no query when one of them fails", { skip: !AVAILABLE }, async () => {
+test("set_queries stores no query when one of them fails", { skip: !DB_AVAILABLE }, async () => {
   const agent = new DashboardImplementation({ pool, model: {} as LanguageModel })
   const noEvents = () => {}
   const rejected = await agent.execute("set_queries", { queries: [GOOD, BAD] }, draft({ dirty: false }), noEvents, "s")
@@ -215,7 +209,7 @@ test("set_queries stores no query when one of them fails", { skip: !AVAILABLE },
   assert.deepEqual(stored.state?.queries, [GOOD])
 })
 
-test("renaming a dashboard moves open sessions with it, so their next save follows", { skip: !AVAILABLE }, async () => {
+test("renaming a dashboard moves open sessions with it, so their next save follows", { skip: !DB_AVAILABLE }, async () => {
   const id = await session(draft({ proposed: { id: "rename_me", name: "Rename Me" } }))
   assert.ok((await saveDashboardSession(pool, id, {})).ok)
   assert.deepEqual(await renameDashboard(pool, "rename_me", "renamed", null), { ok: true })
@@ -227,7 +221,7 @@ test("renaming a dashboard moves open sessions with it, so their next save follo
   assert.equal((await pool.query("SELECT 1 FROM app.dashboards WHERE id = 'rename_me'")).rows.length, 0)
 })
 
-test("the agent proposes but never saves; its edits mark the draft unsaved", { skip: !AVAILABLE }, async () => {
+test("the agent proposes but never saves; its edits mark the draft unsaved", { skip: !DB_AVAILABLE }, async () => {
   const agent = new DashboardImplementation({ pool, model: {} as LanguageModel })
   const noEvents = () => {}
   const failed = await agent.execute("ready_to_save", { id: "x", name: "X" }, draft({ build: null }), noEvents, "s")
@@ -242,7 +236,7 @@ test("the agent proposes but never saves; its edits mark the draft unsaved", { s
   assert.equal(edited.state?.dirty, true)
 })
 
-test("session list flags unsaved drafts", { skip: !AVAILABLE }, async () => {
+test("session list flags unsaved drafts", { skip: !DB_AVAILABLE }, async () => {
   const service = AgentService.forDashboard(pool, { pool, model: {} as LanguageModel })
   const unsaved = await session(draft({ proposed: null }))
   const clean = await session(draft({ dirty: false, saved: { version: 1 }, dashboardId: "water_points" }))
