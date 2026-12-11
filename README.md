@@ -67,8 +67,7 @@ with. Its primary goal is SDG 6.
 - *Target 6.4, water scarcity and efficient use.* The library loads the
   Copernicus drought indicators (rainfall deficit as SPI-3, soil moisture and
   vegetation anomalies, agricultural drought risk) on their publishing
-  schedule, and groundwater levels and rainfall from gauges as they are
-  sent.
+  schedule, and groundwater levels and rainfall as gauges send them.
 - *Target 6.5, integrated water resources management.* River basins and
   reaches (HydroSHEDS), river discharge (GloFAS), rainfall, groundwater and
   terrain sit in one database beside the administrative boundaries, so a
@@ -80,16 +79,15 @@ with. Its primary goal is SDG 6.
   capacity for early warning.* Observed flood extent, river discharge, and
   the seasonal forecast of unusually dry and wet conditions are refreshed
   without anyone starting them and are served through a documented API and a
-  STAC catalog, which is what an early warning system reads. An integration
+  STAC catalog, so an early warning system can read them. An integration
   that stops delivering is flagged, and the server can send an alert.
 
 **SDG 11, Sustainable Cities and Communities**
 
 - *Target 11.5, fewer deaths and losses from disasters, including
   water-related disasters.* Flood extent, population and built-up surface are
-  stored as rasters that SQL can combine with each other and with
-  boundaries, the basis for estimating how many people and how much built-up
-  land a flood reaches.
+  stored as rasters that SQL can measure over boundaries, so the flooded
+  share of a district can be set beside the people and built-up land in it.
 
 **SDG 17, Partnerships for the Goals**
 

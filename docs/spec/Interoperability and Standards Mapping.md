@@ -261,7 +261,7 @@ Public Goods Standard. The mapping onto the DPG Standard's indicators:
 
 | DPG indicator | How the platform meets it |
 |---|---|
-| Relevance to SDGs | Primarily SDG 6 (targets 6.1, 6.4 and 6.5), with SDG 13 (13.1 and 13.3), SDG 11 (11.5) and SDG 17 (17.18); the repository's README gives the evidence for each target |
+| Relevance to SDGs | Primarily SDG 6 (targets 6.1, 6.4 and 6.5), with SDG 13 (13.1 and 13.3), SDG 11 (11.5) and SDG 17 (17.18); the repository's README says what supports each target |
 | Open licensing | Apache 2.0 for all platform code; OSI-approved throughout |
 | Clear ownership | Copyright is held by UNICEF and stated in `NOTICE`; all code is Apache 2.0. The code was written for this project from an empty repository, and the public commit history shows its provenance from the first commit |
 | Platform independence | Self-hosted on commodity Linux; no mandatory vendor account or hosted service; the AI model is a replaceable, optional dependency with a documented capability profile, satisfiable by open-weights models |

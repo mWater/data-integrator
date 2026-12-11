@@ -11,8 +11,8 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
   which Sustainable Development Goals the platform serves, target by target,
   with what in the platform supports each. The new [PRIVACY.md](PRIVACY.md)
   says what personal data the platform holds and for how long, where data can
-  leave a deployment, what an operator should do about personal data in the
-  sources it integrates, and which law applies. The new
+  leave a deployment, and what an operator should do about personal data in
+  the sources it integrates. The new
   [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) is the Contributor Covenant 2.1,
   with the address for reports. Documentation only.
 - The home page no longer hides integrations that need attention. Its lists
