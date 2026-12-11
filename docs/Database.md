@@ -293,6 +293,8 @@ when it is saved and does not refer to the chat, so it outlives it.
 | id | text pk | made from the name when saved (lower-case letters, digits, underscores); the address, so it never changes |
 | name | text | |
 | sql | text | one SELECT, copied from the stored Explore result; never taken from a request |
+| link_key | text unique | the secret in the query's link: a request that presents it reads this query's rows without signing in. 192 random bits, kept readable so the link can be shown again (as `integrations.webhook_token` is), and replaced to cut off the old link |
+| last_fetched_at | timestamptz null | when the rows were last fetched with the key; cleared when the key is replaced |
 | created_by | uuid fk null | who saved it |
 | created_at | timestamptz | |
 

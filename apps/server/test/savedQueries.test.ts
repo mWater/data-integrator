@@ -1,7 +1,7 @@
 // Copyright 2026 United Nations Children's Fund (UNICEF)
 // SPDX-License-Identifier: Apache-2.0
 
-/** Saved queries: an Explore answer's SQL kept under a name and run live through the API. */
+/** Saved queries: an Explore answer's SQL kept under a name and run live through the API, by sign-in or by its secret link. */
 
 import { test, before, after } from "node:test"
 import assert from "node:assert/strict"
@@ -207,6 +207,62 @@ test("only the SQL of a stored answer can be saved, by someone who may read that
   assert.equal((await withSql.json()).query.sql, TOTALS_SQL)
 })
 
+test("a query's link returns its rows with no sign-in, and only editors and admins see it", async () => {
+  const query = (await (await call(other, "GET", "/api/queries/rain_totals_by_station")).json()).query
+  assert.match(query.linkKey, /^[A-Za-z0-9_-]{32}$/)
+  assert.equal(query.lastFetchedAt, null)
+  // A signed-in read is not a use of the link
+  assert.equal((await call(viewer, "GET", "/api/queries/rain_totals_by_station/rows")).status, 200)
+  assert.equal((await (await call(admin, "GET", "/api/queries/rain_totals_by_station")).json()).query.lastFetchedAt, null)
+
+  const link = `${base}/api/queries/rain_totals_by_station/rows?key=${query.linkKey}`
+  const json = await fetch(link)
+  assert.equal(json.status, 200)
+  assert.equal(json.headers.get("cache-control"), "no-store")
+  assert.deepEqual((await json.json()).columns, ["station", "total_mm"])
+  const csv = await fetch(`${link}&format=csv`)
+  assert.equal(csv.headers.get("content-type"), "text/csv")
+  assert.equal(await csv.text(), "station,total_mm\nOndjiva,20\nXangongo,43\n")
+  const fetched = (await (await call(admin, "GET", "/api/queries/rain_totals_by_station")).json()).query
+  assert.ok(Date.now() - Date.parse(fetched.lastFetchedAt) < 60_000)
+
+  // The key opens its own query only, and a wrong key is refused whoever sends it
+  for (const bad of [
+    `${base}/api/queries/rain_totals_by_station/rows?key=`,
+    `${base}/api/queries/rain_totals_by_station/rows?key=${"x".repeat(32)}`,
+    `${base}/api/queries/storms_2/rows?key=${query.linkKey}`,
+    `${base}/api/queries/no_such_query/rows?key=${query.linkKey}`
+  ]) {
+    assert.equal((await fetch(bad)).status, 401, bad)
+  }
+  assert.equal((await call(admin, "GET", `/api/queries/rain_totals_by_station/rows?key=${"x".repeat(32)}`)).status, 401)
+  assert.equal((await fetch(`${base}/api/queries/rain_totals_by_station?key=${query.linkKey}`)).status, 401)
+  assert.equal((await fetch(`${base}/api/tables?key=${query.linkKey}`)).status, 401)
+  assert.equal((await fetch(`${link}&format=xml`)).status, 400)
+
+  // Viewers get every saved query without its link
+  const forViewer = await (await call(viewer, "GET", "/api/queries")).json()
+  assert.ok(forViewer.queries.length > 0)
+  assert.ok(forViewer.queries.every((q: { linkKey: string | null }) => q.linkKey === null))
+  assert.equal((await (await call(viewer, "GET", "/api/queries/rain_totals_by_station")).json()).query.linkKey, null)
+  const forEditor = await (await call(other, "GET", "/api/queries")).json()
+  assert.ok(forEditor.queries.every((q: { linkKey: string | null }) => typeof q.linkKey === "string"))
+})
+
+test("replacing a link stops the old one at once", async () => {
+  const before = (await (await call(admin, "GET", "/api/queries/rain_totals_by_station")).json()).query
+  assert.equal((await call(viewer, "POST", "/api/queries/rain_totals_by_station/link")).status, 403)
+  assert.equal((await call(other, "POST", "/api/queries/no_such_query/link")).status, 404)
+
+  const replaced = await call(other, "POST", "/api/queries/rain_totals_by_station/link")
+  assert.equal(replaced.status, 200)
+  const after = (await replaced.json()).query
+  assert.notEqual(after.linkKey, before.linkKey)
+  assert.equal(after.lastFetchedAt, null)
+  assert.equal((await fetch(`${base}/api/queries/rain_totals_by_station/rows?key=${before.linkKey}`)).status, 401)
+  assert.equal((await fetch(`${base}/api/queries/rain_totals_by_station/rows?key=${after.linkKey}`)).status, 200)
+})
+
 test("a saved query outlives its chat and its author's account, and says so when it can no longer run", async () => {
   await pool.query("DELETE FROM app.agent_sessions WHERE id = $1", [chatId])
   assert.deepEqual(await removeAccount(pool, editorId, []), { ok: true, sessionsDeleted: 0, sessionsKept: 0 })
@@ -229,4 +285,12 @@ test("editors and admins delete a saved query; viewers cannot", async () => {
   assert.equal((await call(other, "DELETE", "/api/queries/storms")).status, 200)
   assert.equal((await call(other, "DELETE", "/api/queries/storms")).status, 404)
   assert.equal((await call(viewer, "GET", "/api/queries/storms/rows")).status, 404)
+})
+
+test("a deleted query's link stops answering", async () => {
+  const query = (await (await call(admin, "GET", "/api/queries/storms_2")).json()).query
+  const link = `${base}/api/queries/storms_2/rows?key=${query.linkKey}`
+  assert.equal((await fetch(link)).status, 200)
+  assert.equal((await call(admin, "DELETE", "/api/queries/storms_2")).status, 200)
+  assert.equal((await fetch(link)).status, 401)
 })

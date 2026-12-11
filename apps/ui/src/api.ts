@@ -118,6 +118,10 @@ export interface SavedQuery {
   createdBy: string | null
   /** When it was saved (ISO) */
   createdAt: string
+  /** The secret in its link; null for a viewer, who does not get the link */
+  linkKey: string | null
+  /** When its rows were last fetched through the link (ISO); null when never */
+  lastFetchedAt: string | null
 }
 
 /** Lists the saved queries, by name. */
@@ -128,6 +132,11 @@ export function listSavedQueries(): Promise<{ queries: SavedQuery[] }> {
 /** Saves the query behind one result of an Explore chat under a name (editor or admin). */
 export function saveQuery(sessionId: string, resultId: string, name: string): Promise<{ query: SavedQuery }> {
   return request("/api/queries", jsonBody("POST", { sessionId, resultId, name }))
+}
+
+/** Gives a saved query a new link, which stops the old one at once (editor or admin). */
+export function replaceSavedQueryLink(id: string): Promise<{ query: SavedQuery }> {
+  return request(`/api/queries/${id}/link`, { method: "POST" })
 }
 
 /** Deletes a saved query (editor or admin). */

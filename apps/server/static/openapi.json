@@ -317,8 +317,8 @@
     },
     "/api/queries": {
       "get": {
-        "summary": "Saved queries: Explore answers kept under a name so their current result can be fetched",
-        "responses": { "200": { "description": "{ queries: [{ id, name, sql, createdBy, createdAt }] }" } }
+        "summary": "Saved queries: Explore answers kept under a name, each with a link that returns its current result",
+        "responses": { "200": { "description": "{ queries: [{ id, name, sql, createdBy, createdAt, linkKey, lastFetchedAt }] }; linkKey is null for a viewer" } }
       },
       "post": {
         "summary": "Save the query behind one result of an Explore chat under a name (editor or admin). The SQL is taken from the stored answer; a request cannot supply SQL",
@@ -350,7 +350,7 @@
         "summary": "One saved query",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": {
-          "200": { "description": "{ query: { id, name, sql, createdBy, createdAt } }" },
+          "200": { "description": "{ query: { id, name, sql, createdBy, createdAt, linkKey, lastFetchedAt } }; linkKey is null for a viewer" },
           "404": { "description": "Unknown query" }
         }
       },
@@ -366,14 +366,28 @@
     },
     "/api/queries/{id}/rows": {
       "get": {
-        "summary": "The current result of a saved query: runs the saved SQL again, read-only, with no AI model",
+        "summary": "The current result of a saved query: runs the saved SQL again, read-only, with no AI model. With the query's key, no session or token is needed: the key is the credential for this one query's rows",
+        "security": [{}, { "bearer": [] }, { "cookie": [] }],
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "key", "in": "query", "description": "The query's link key, in place of signing in", "schema": { "type": "string" } },
           { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" } }
         ],
         "responses": {
-          "200": { "description": "{ columns, rows } | CSV text. At most 10000 rows; a larger result is refused, not cut short" },
+          "200": { "description": "{ columns, rows } | CSV text, Cache-Control: no-store. At most 10000 rows; a larger result is refused, not cut short" },
           "400": { "description": "Unknown format, or the query can no longer run (the message says why)" },
+          "401": { "description": "A wrong or replaced key, or the link of a deleted query; or no key and no sign-in" },
+          "404": { "description": "Unknown query (signed-in requests)" }
+        }
+      }
+    },
+    "/api/queries/{id}/link": {
+      "post": {
+        "summary": "Give a saved query a new link key; the old link stops answering at once (editor or admin)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "{ query } with the new linkKey" },
+          "403": { "description": "Viewer" },
           "404": { "description": "Unknown query" }
         }
       }

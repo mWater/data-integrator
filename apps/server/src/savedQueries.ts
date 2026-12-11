@@ -7,8 +7,14 @@
  * taken from the stored answer, never from a request, and runs as every
  * Explore and dashboard query does: read-only as sql_engine, under the
  * statement timeout and a row cap. Running one needs no AI model.
+ *
+ * Each has a link key: a secret that, presented with a request for the
+ * query's rows, stands in for signing in, so the link can be pasted into a
+ * spreadsheet or another system as it is. The key opens that one query's
+ * rows and nothing else, and replacing it cuts off the old link at once.
  */
 
+import { randomBytes, timingSafeEqual } from "node:crypto"
 import pg from "pg"
 import { executeStoredQueryTable } from "./dashboards/queries.js"
 
@@ -36,6 +42,10 @@ export interface SavedQuery {
   createdBy: string | null
   /** When it was saved (ISO) */
   createdAt: string
+  /** The secret in its link; null in a copy made for someone who may not see the link */
+  linkKey: string | null
+  /** When its rows were last fetched through the link (ISO); null when never */
+  lastFetchedAt: string | null
 }
 
 /** The current result of a saved query. */
@@ -50,13 +60,46 @@ export interface SavedQueryRows {
 export type SaveQueryRefusal = "no-answer" | "bad-name"
 
 /** Maps a saved_queries row, joined to its author, to its API shape. */
-function toSavedQuery(row: { id: string; name: string; sql: string; created_by: string | null; created_at: Date }): SavedQuery {
-  return { id: row.id, name: row.name, sql: row.sql, createdBy: row.created_by ?? null, createdAt: row.created_at.toISOString() }
+function toSavedQuery(row: {
+  id: string
+  name: string
+  sql: string
+  created_by: string | null
+  created_at: Date
+  link_key: string
+  last_fetched_at: Date | null
+}): SavedQuery {
+  return {
+    id: row.id,
+    name: row.name,
+    sql: row.sql,
+    createdBy: row.created_by ?? null,
+    createdAt: row.created_at.toISOString(),
+    linkKey: row.link_key,
+    lastFetchedAt: row.last_fetched_at?.toISOString() ?? null
+  }
 }
 
-const SELECT = `SELECT q.id, q.name, q.sql, u.email AS created_by, q.created_at
+const SELECT = `SELECT q.id, q.name, q.sql, u.email AS created_by, q.created_at, q.link_key, q.last_fetched_at
                 FROM app.saved_queries q
                 LEFT JOIN app.users u ON u.id = q.created_by AND u.removed_at IS NULL`
+
+/** A new link key: 192 random bits, in characters that need no escaping in a URL. */
+function newLinkKey(): string {
+  return randomBytes(24).toString("base64url")
+}
+
+/** The query as someone who may not see its link gets it. */
+export function withoutLink(query: SavedQuery): SavedQuery {
+  return { ...query, linkKey: null }
+}
+
+/** Whether a presented key is this query's link key. */
+export function isLinkKey(query: SavedQuery, presented: string): boolean {
+  const expected = Buffer.from(query.linkKey ?? "")
+  const given = Buffer.from(presented)
+  return expected.length > 0 && given.length === expected.length && timingSafeEqual(given, expected)
+}
 
 /**
  * The id a name gives: lower-case letters, digits and underscores, starting
@@ -101,8 +144,8 @@ export async function saveQueryFromAnswer(
   for (let attempt = 1; attempt <= ID_ATTEMPTS; attempt++) {
     const id = attempt === 1 ? base : `${base}_${attempt}`
     const inserted = await pool.query(
-      "INSERT INTO app.saved_queries (id, name, sql, created_by) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING",
-      [id, trimmed, sql, user.id]
+      "INSERT INTO app.saved_queries (id, name, sql, created_by, link_key) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING",
+      [id, trimmed, sql, user.id, newLinkKey()]
     )
     if ((inserted.rowCount ?? 0) > 0) return (await getSavedQuery(pool, id))!
   }
@@ -124,6 +167,21 @@ export async function getSavedQuery(pool: pg.Pool, id: string): Promise<SavedQue
 /** Deletes a saved query; false when there was none with that id. */
 export async function deleteSavedQuery(pool: pg.Pool, id: string): Promise<boolean> {
   return ((await pool.query("DELETE FROM app.saved_queries WHERE id = $1", [id])).rowCount ?? 0) > 0
+}
+
+/**
+ * Gives a saved query a new link key, so its old link stops answering at
+ * once. Returns the query with the new key, or null when there is none with
+ * that id.
+ */
+export async function replaceSavedQueryLink(pool: pg.Pool, id: string): Promise<SavedQuery | null> {
+  const updated = await pool.query("UPDATE app.saved_queries SET link_key = $2, last_fetched_at = NULL WHERE id = $1", [id, newLinkKey()])
+  return (updated.rowCount ?? 0) > 0 ? getSavedQuery(pool, id) : null
+}
+
+/** Records that a saved query's rows were just fetched through its link. */
+export async function noteLinkFetched(pool: pg.Pool, id: string): Promise<void> {
+  await pool.query("UPDATE app.saved_queries SET last_fetched_at = now() WHERE id = $1", [id])
 }
 
 /**

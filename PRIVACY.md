@@ -90,6 +90,11 @@ these:
 - **Public dashboards.** A dashboard is private until an administrator makes
   it public.
 - **API tokens.** Whoever holds a token can do what its user can.
+- **Saved query links.** An editor or administrator can save the query behind
+  an Explore answer, which gives it a link. Whoever holds the link can read
+  that query's current result without signing in, until the link is replaced
+  or the query deleted. The Explore page lists every saved query and when its
+  link was last used.
 
 Two kinds of request leave the server without carrying its data.
 Integrations fetch from the publishers of the data they load, with the

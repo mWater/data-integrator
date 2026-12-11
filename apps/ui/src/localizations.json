@@ -7453,30 +7453,12 @@
     },
     {
       "_base": "en",
-      "en": "Answers saved for other systems. Each address returns the query's current result as JSON, or as CSV with ?format=csv, to a caller with a personal access token.",
-      "fr": "Réponses enregistrées pour d’autres systèmes. Chaque adresse renvoie le résultat actuel de la requête en JSON, ou en CSV avec ?format=csv, à tout appelant muni d’un jeton d’accès personnel.",
-      "pt": "Respostas salvas para outros sistemas. Cada endereço retorna o resultado atual da consulta em JSON, ou em CSV com ?format=csv, a quem o chamar com um token de acesso pessoal.",
-      "es": "Respuestas guardadas para otros sistemas. Cada dirección devuelve el resultado actual de la consulta en JSON, o en CSV con ?format=csv, a quien la llame con un token de acceso personal.",
-      "mg": "Valiny voatahiry ho an’ny rafitra hafa. Ny adiresy tsirairay dia mamerina ny valin’ny fangatahana amin’izao fotoana izao amin’ny endrika JSON, na CSV miaraka amin’ny ?format=csv, ho an’izay miantso azy amin’ny token fidirana manokana.",
-      "sw": "Majibu yaliyohifadhiwa kwa ajili ya mifumo mingine. Kila anwani hurudisha matokeo ya sasa ya hoja kama JSON, au kama CSV ukitumia ?format=csv, kwa mpigaji mwenye tokeni ya ufikiaji binafsi."
-    },
-    {
-      "_base": "en",
       "en": "Delete this saved query?",
       "fr": "Supprimer cette requête enregistrée ?",
       "pt": "Excluir esta consulta salva?",
       "es": "¿Eliminar esta consulta guardada?",
       "mg": "Hofafana ity fangatahana voatahiry ity?",
       "sw": "Ufute hoja hii iliyohifadhiwa?"
-    },
-    {
-      "_base": "en",
-      "en": "“{0}” stops answering: any system that calls its address gets an error.",
-      "fr": "« {0} » cessera de répondre : tout système qui appelle son adresse recevra une erreur.",
-      "pt": "“{0}” deixa de responder: qualquer sistema que chamar o endereço receberá um erro.",
-      "es": "“{0}” dejará de responder: cualquier sistema que llame a su dirección recibirá un error.",
-      "mg": "Tsy hamaly intsony i “{0}”: hahazo hadisoana izay rafitra miantso ny adiresiny.",
-      "sw": "“{0}” itaacha kujibu: mfumo wowote unaoita anwani yake utapata hitilafu."
     },
     {
       "_base": "en",
@@ -7489,39 +7471,183 @@
     },
     {
       "_base": "en",
-      "en": "“{0}” is saved. This address returns its current result each time it is called, as JSON, or as CSV with ?format=csv:",
-      "fr": "« {0} » est enregistrée. Cette adresse renvoie son résultat actuel à chaque appel, en JSON, ou en CSV avec ?format=csv :",
-      "pt": "“{0}” foi salva. Este endereço retorna o resultado atual a cada chamada, em JSON, ou em CSV com ?format=csv:",
-      "es": "“{0}” se ha guardado. Esta dirección devuelve su resultado actual cada vez que se la llama, en JSON, o en CSV con ?format=csv:",
-      "mg": "Voatahiry i “{0}”. Ity adiresy ity dia mamerina ny valiny amin’izao fotoana izao isaky ny antsoina, amin’ny endrika JSON, na CSV miaraka amin’ny ?format=csv:",
-      "sw": "“{0}” imehifadhiwa. Anwani hii hurudisha matokeo yake ya sasa kila inapoitwa, kama JSON, au kama CSV ukitumia ?format=csv:"
+      "en": "Answers saved for other systems. Each has a link that returns its current result as CSV or JSON, with no sign-in: anyone holding a link can read that one result.",
+      "fr": "Réponses enregistrées pour d’autres systèmes. Chacune a un lien qui renvoie son résultat actuel en CSV ou JSON, sans connexion : quiconque détient un lien peut lire ce résultat, et lui seul.",
+      "pt": "Respostas salvas para outros sistemas. Cada uma tem um link que devolve o resultado atual em CSV ou JSON, sem iniciar sessão: quem tiver um link pode ler esse resultado, e só esse.",
+      "es": "Respuestas guardadas para otros sistemas. Cada una tiene un enlace que devuelve su resultado actual en CSV o JSON, sin iniciar sesión: quien tenga un enlace puede leer ese resultado, y solo ese.",
+      "mg": "Valiny voatahiry ho an'ny rafitra hafa. Samy manana rohy mamerina ny vokany ankehitriny amin'ny CSV na JSON, tsy mila fidirana: izay manana ny rohy dia afaka mamaky io vokatra iray io ihany.",
+      "sw": "Majibu yaliyohifadhiwa kwa ajili ya mifumo mingine. Kila moja lina kiungo kinachorudisha matokeo yake ya sasa kama CSV au JSON, bila kuingia: yeyote mwenye kiungo anaweza kusoma matokeo hayo pekee."
     },
     {
       "_base": "en",
-      "en": "Another system calls it with a personal access token:",
-      "fr": "Un autre système l’appelle avec un jeton d’accès personnel :",
-      "pt": "Outro sistema o chama com um token de acesso pessoal:",
-      "es": "Otro sistema la llama con un token de acceso personal:",
-      "mg": "Miantso azy amin’ny token fidirana manokana ny rafitra hafa:",
-      "sw": "Mfumo mwingine huiita kwa tokeni ya ufikiaji binafsi:"
+      "en": "Answers saved for other systems. An editor or administrator can give you the link to one.",
+      "fr": "Réponses enregistrées pour d’autres systèmes. Un éditeur ou un administrateur peut vous donner le lien de l’une d’elles.",
+      "pt": "Respostas salvas para outros sistemas. Um editor ou administrador pode dar-lhe o link de uma delas.",
+      "es": "Respuestas guardadas para otros sistemas. Un editor o administrador puede darle el enlace de una de ellas.",
+      "mg": "Valiny voatahiry ho an'ny rafitra hafa. Ny mpanova na ny mpitantana dia afaka manome anao ny rohin'ny iray amin'izy ireo.",
+      "sw": "Majibu yaliyohifadhiwa kwa ajili ya mifumo mingine. Mhariri au msimamizi anaweza kukupa kiungo cha mojawapo."
     },
     {
       "_base": "en",
-      "en": "Keeps this answer's query under a name, so that other systems can fetch its current result through the API. The query runs again each time it is called.",
-      "fr": "Conserve la requête de cette réponse sous un nom, afin que d’autres systèmes puissent obtenir son résultat actuel via l’API. La requête est exécutée à nouveau à chaque appel.",
-      "pt": "Guarda a consulta desta resposta com um nome, para que outros sistemas possam obter o resultado atual pela API. A consulta é executada novamente a cada chamada.",
-      "es": "Conserva la consulta de esta respuesta con un nombre, para que otros sistemas puedan obtener su resultado actual a través de la API. La consulta se ejecuta de nuevo en cada llamada.",
-      "mg": "Mitahiry ny fangatahan’ity valiny ity amin’ny anarana iray, mba hahafahan’ny rafitra hafa maka ny valiny amin’izao fotoana izao amin’ny alalan’ny API. Averina alefa ny fangatahana isaky ny antsoina.",
-      "sw": "Huhifadhi hoja ya jibu hili kwa jina, ili mifumo mingine iweze kupata matokeo yake ya sasa kupitia API. Hoja huendeshwa upya kila inapoitwa."
+      "en": "Link last used {0}",
+      "fr": "Dernière utilisation du lien : {0}",
+      "pt": "Link usado pela última vez em {0}",
+      "es": "Último uso del enlace: {0}",
+      "mg": "Fampiasana farany ny rohy: {0}",
+      "sw": "Kiungo kilitumika mara ya mwisho {0}"
     },
     {
       "_base": "en",
-      "en": "It is listed on the Explore page, where it can be deleted:",
-      "fr": "Elle figure sur la page Explorer, où elle peut être supprimée :",
-      "pt": "Está listada na página Explorar, onde pode ser eliminada:",
-      "es": "Aparece en la página Explorar, donde se puede eliminar:",
-      "mg": "Hita ao amin'ny pejy Explore izy, ary azo fafana ao:",
-      "sw": "Imeorodheshwa kwenye ukurasa wa Chunguza, ambapo inaweza kufutwa:"
+      "en": "Link not used yet",
+      "fr": "Lien pas encore utilisé",
+      "pt": "Link ainda não usado",
+      "es": "Enlace aún no utilizado",
+      "mg": "Mbola tsy nampiasaina ny rohy",
+      "sw": "Kiungo bado hakijatumika"
+    },
+    {
+      "_base": "en",
+      "en": "How to use it",
+      "fr": "Comment l’utiliser",
+      "pt": "Como usar",
+      "es": "Cómo usarlo",
+      "mg": "Fomba fampiasana azy",
+      "sw": "Jinsi ya kukitumia"
+    },
+    {
+      "_base": "en",
+      "en": "Replace link",
+      "fr": "Remplacer le lien",
+      "pt": "Substituir o link",
+      "es": "Reemplazar el enlace",
+      "mg": "Soloy ny rohy",
+      "sw": "Badilisha kiungo"
+    },
+    {
+      "_base": "en",
+      "en": "Replace this link?",
+      "fr": "Remplacer ce lien ?",
+      "pt": "Substituir este link?",
+      "es": "¿Reemplazar este enlace?",
+      "mg": "Hosoloina ity rohy ity?",
+      "sw": "Ubadilishe kiungo hiki?"
+    },
+    {
+      "_base": "en",
+      "en": "“{0}” gets a new link, and the current one stops working at once. Every spreadsheet or system that uses it must be given the new link.",
+      "fr": "« {0} » reçoit un nouveau lien, et le lien actuel cesse aussitôt de fonctionner. Chaque feuille de calcul ou système qui l’utilise doit recevoir le nouveau lien.",
+      "pt": "“{0}” recebe um novo link, e o atual deixa de funcionar imediatamente. Cada planilha ou sistema que o usa precisa receber o novo link.",
+      "es": "“{0}” recibe un enlace nuevo, y el actual deja de funcionar de inmediato. Cada hoja de cálculo o sistema que lo use debe recibir el enlace nuevo.",
+      "mg": "Hahazo rohy vaovao i “{0}”, ary tsy mandeha intsony avy hatrany ilay ankehitriny. Tsy maintsy omena ny rohy vaovao ny tableur na rafitra rehetra mampiasa azy.",
+      "sw": "“{0}” inapata kiungo kipya, na cha sasa kinaacha kufanya kazi mara moja. Kila lahajedwali au mfumo unaokitumia lazima upewe kiungo kipya."
+    },
+    {
+      "_base": "en",
+      "en": "“{0}” and its link stop answering: every spreadsheet or system that uses the link gets an error.",
+      "fr": "« {0} » et son lien cesseront de répondre : chaque feuille de calcul ou système qui utilise le lien recevra une erreur.",
+      "pt": "“{0}” e o seu link deixam de responder: cada planilha ou sistema que usa o link receberá um erro.",
+      "es": "“{0}” y su enlace dejarán de responder: cada hoja de cálculo o sistema que use el enlace recibirá un error.",
+      "mg": "Tsy hamaly intsony i “{0}” sy ny rohiny: hahazo hadisoana ny tableur na rafitra rehetra mampiasa ny rohy.",
+      "sw": "“{0}” na kiungo chake vitaacha kujibu: kila lahajedwali au mfumo unaotumia kiungo utapata hitilafu."
+    },
+    {
+      "_base": "en",
+      "en": "Format",
+      "fr": "Format",
+      "pt": "Formato",
+      "es": "Formato",
+      "mg": "Endrika",
+      "sw": "Muundo"
+    },
+    {
+      "_base": "en",
+      "en": "Use it in",
+      "fr": "L’utiliser dans",
+      "pt": "Usar em",
+      "es": "Usarlo en",
+      "mg": "Ampiasao ao amin'ny",
+      "sw": "Kitumie katika"
+    },
+    {
+      "_base": "en",
+      "en": "Data → From Web, then paste the CSV link.",
+      "fr": "Données → À partir du web, puis collez le lien CSV.",
+      "pt": "Dados → Da Web, depois cole o link CSV.",
+      "es": "Datos → Desde la web, luego pegue el enlace CSV.",
+      "mg": "Données → À partir du web, dia apetaho ny rohy CSV.",
+      "sw": "Data → From Web, kisha bandika kiungo cha CSV."
+    },
+    {
+      "_base": "en",
+      "en": "Put this formula in a cell:",
+      "fr": "Saisissez cette formule dans une cellule :",
+      "pt": "Coloque esta fórmula numa célula:",
+      "es": "Escriba esta fórmula en una celda:",
+      "mg": "Apetraho ao anaty sela ity raikipohy ity:",
+      "sw": "Weka fomula hii kwenye seli:"
+    },
+    {
+      "_base": "en",
+      "en": "It works when this site can be reached from the internet.",
+      "fr": "Elle fonctionne lorsque ce site est accessible depuis Internet.",
+      "pt": "Funciona quando este site é acessível a partir da Internet.",
+      "es": "Funciona cuando este sitio es accesible desde Internet.",
+      "mg": "Mandeha izy rehefa azo aleha avy amin'ny Internet ity tranonkala ity.",
+      "sw": "Inafanya kazi tovuti hii inapoweza kufikiwa kutoka kwenye intaneti."
+    },
+    {
+      "_base": "en",
+      "en": "Get data → Web, then paste the CSV link.",
+      "fr": "Obtenir les données → Web, puis collez le lien CSV.",
+      "pt": "Obter dados → Web, depois cole o link CSV.",
+      "es": "Obtener datos → Web, luego pegue el enlace CSV.",
+      "mg": "Obtenir les données → Web, dia apetaho ny rohy CSV.",
+      "sw": "Get data → Web, kisha bandika kiungo cha CSV."
+    },
+    {
+      "_base": "en",
+      "en": "A script",
+      "fr": "Un script",
+      "pt": "Um script",
+      "es": "Un script",
+      "mg": "Script",
+      "sw": "Hati (script)"
+    },
+    {
+      "_base": "en",
+      "en": "“{0}” is saved. This link returns its current result every time it is opened:",
+      "fr": "« {0} » est enregistrée. Ce lien renvoie son résultat actuel chaque fois qu’il est ouvert :",
+      "pt": "“{0}” foi salva. Este link devolve o resultado atual sempre que é aberto:",
+      "es": "“{0}” se ha guardado. Este enlace devuelve su resultado actual cada vez que se abre:",
+      "mg": "Voatahiry i “{0}”. Ity rohy ity dia mamerina ny vokany ankehitriny isaky ny sokafana:",
+      "sw": "“{0}” imehifadhiwa. Kiungo hiki hurudisha matokeo yake ya sasa kila kinapofunguliwa:"
+    },
+    {
+      "_base": "en",
+      "en": "Anyone with this link can read this result, and nothing else. No sign-in is needed.",
+      "fr": "Toute personne disposant de ce lien peut lire ce résultat, et rien d’autre. Aucune connexion n’est nécessaire.",
+      "pt": "Qualquer pessoa com este link pode ler este resultado, e nada mais. Não é preciso iniciar sessão.",
+      "es": "Cualquier persona con este enlace puede leer este resultado, y nada más. No hace falta iniciar sesión.",
+      "mg": "Izay manana ity rohy ity dia afaka mamaky ity vokatra ity, fa tsy misy hafa. Tsy mila fidirana.",
+      "sw": "Yeyote mwenye kiungo hiki anaweza kusoma matokeo haya, na si kingine chochote. Hakuna haja ya kuingia."
+    },
+    {
+      "_base": "en",
+      "en": "It is listed on the Explore page, where its link can be replaced and it can be deleted:",
+      "fr": "Elle figure sur la page Explorer, où son lien peut être remplacé et où elle peut être supprimée :",
+      "pt": "Está listada na página Explorar, onde o link pode ser substituído e ela pode ser excluída:",
+      "es": "Aparece en la página Explorar, donde se puede reemplazar su enlace y eliminarla:",
+      "mg": "Hita ao amin'ny pejy Explore izy, izay azo anoloana ny rohiny sy azo amafana azy:",
+      "sw": "Imeorodheshwa kwenye ukurasa wa Chunguza, ambapo kiungo chake kinaweza kubadilishwa na inaweza kufutwa:"
+    },
+    {
+      "_base": "en",
+      "en": "Keeps this answer's query under a name and gives it a link. The link returns the query's current result to a spreadsheet or another system; the query runs again each time.",
+      "fr": "Conserve la requête de cette réponse sous un nom et lui donne un lien. Le lien renvoie le résultat actuel de la requête à une feuille de calcul ou à un autre système ; la requête est exécutée à nouveau à chaque fois.",
+      "pt": "Guarda a consulta desta resposta com um nome e dá-lhe um link. O link devolve o resultado atual da consulta a uma planilha ou a outro sistema; a consulta é executada de novo a cada vez.",
+      "es": "Conserva la consulta de esta respuesta con un nombre y le da un enlace. El enlace devuelve el resultado actual de la consulta a una hoja de cálculo o a otro sistema; la consulta se ejecuta de nuevo cada vez.",
+      "mg": "Mitahiry ny fangatahan'ity valiny ity amin'ny anarana iray ary manome rohy azy. Ny rohy dia mamerina ny vokatry ny fangatahana ankehitriny any amin'ny tableur na rafitra hafa; averina alefa isaky ny mandeha ny fangatahana.",
+      "sw": "Huhifadhi hoja ya jibu hili kwa jina na kuipa kiungo. Kiungo hurudisha matokeo ya sasa ya hoja kwa lahajedwali au mfumo mwingine; hoja huendeshwa tena kila mara."
     }
   ],
   "unused": []

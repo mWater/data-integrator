@@ -374,10 +374,15 @@ at a Library entry or a pre-filled design session.
   GeoJSON overlays from result rows). Every block carries its SQL, visible on expand.
 - An editor or admin can save the query behind a table or chart under a name
   (`saved_queries`, `savedQueries.ts`). `GET /api/queries/:id/rows` then returns its
-  current result as JSON or CSV to any account or token: the stored SQL runs again
-  under the same guards, capped at 10,000 rows, with no model involved. The SQL is
-  copied from the stored answer and cannot be supplied by a request, so the API
-  offers no way to run arbitrary SQL.
+  current result as JSON or CSV: the stored SQL runs again under the same guards,
+  capped at 10,000 rows, with no model involved. The SQL is copied from the stored
+  answer and cannot be supplied by a request, so the API offers no way to run
+  arbitrary SQL.
+- Each saved query has a link key. A request for its rows that presents the key needs
+  no sign-in, so the link works pasted into a spreadsheet or another system; it is a
+  capability for that one query's rows, as a webhook token is for one integration's
+  deliveries. Editors and admins see and replace links; replacing or deleting stops
+  the old link at once. Without the key the route takes a session or token as usual.
 - Sessions are persisted and listed like other sessions.
 
 ## Credentials
@@ -415,7 +420,7 @@ encodings of it.
 - REST API over tabular data, the raster catalog, integrations, files, settings and
   sessions; see [API](API.md). Bearer personal access tokens or a session cookie.
 - Saved queries: an Explore answer's query kept under a name and served as JSON or
-  CSV at a fixed address (see Explore above).
+  CSV through a link that needs no sign-in (see Explore above).
 - STAC API at `/api/stac` (signed-in users): landing page, conformance, one Collection
   per installed raster layer, one Item per promoted non-empty snapshot with its COG
   files as assets (the snapshot download URLs). Item search supports `datetime`,

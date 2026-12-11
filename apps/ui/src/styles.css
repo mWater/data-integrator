@@ -740,15 +740,28 @@ table.users tbody tr:hover { background: none }
 }
 .copy-line button { flex: none }
 
-/* Saving an Explore answer as an API query: wide enough to read the address, and the example call wraps */
-.confirm-dialog.save-query-dialog { width: min(620px, 92%) }
-.save-query-dialog .block-sql { margin: 0; overflow-wrap: anywhere }
-/* The saved queries list: each address under its name, at the width of the column */
+/* A saved query's link: the format choice, then the link and its copy button */
+.query-link { display: flex; gap: 8px; align-items: center }
+.query-link-format { display: flex; gap: 4px; flex: none }
+.query-link-format button { padding: 5px 9px; font-size: 12px }
+.query-link .copy-line { flex: 1; min-width: 0 }
+/* The few steps for each place a link goes */
+.link-recipes h3 { margin: 0 0 6px; font-size: 13.5px }
+.link-recipes dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 13px; line-height: 1.5 }
+.link-recipes dt { font-weight: 600 }
+.link-recipes dd { margin: 0; min-width: 0 }
+.link-recipes code { font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; user-select: all }
+
+/* Saving an Explore answer as an API query: wide enough to read the link */
+.confirm-dialog.save-query-dialog { width: min(680px, 92%); max-height: 92vh; overflow-y: auto }
+/* The saved queries list: each link under its name, at the width of the column, with its actions beneath */
+table.saved-queries td { vertical-align: top }
 table.saved-queries td.saved-query { width: 100% }
 table.saved-queries td.saved-query-when { white-space: nowrap }
-table.saved-queries .copy-line { margin-top: 6px }
+table.saved-queries .query-link, table.saved-queries .link-recipes { margin-top: 8px }
+table.saved-queries .saved-query-fetched { margin-top: 6px; font-size: 12.5px }
 table.saved-queries .block-sql { margin: 8px 0 0; overflow-wrap: anywhere }
-table.saved-queries .row-actions { align-items: center }
+table.saved-queries .row-actions { justify-content: flex-start; align-items: center; margin-top: 8px }
 
 /* ---------------------------------------------------------------------------
    Home page. Two states: a welcome while no data has landed, and an

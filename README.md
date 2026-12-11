@@ -41,7 +41,8 @@ implementation of the vendor-neutral architecture in
   access tokens for the API; tables as JSON, CSV or GeoJSON; agent-designed
   dashboards over frozen, parameterized SQL, optionally public; Explore for
   questions answered with tables, charts and maps that show their SQL; an
-  answer's query can be saved and its current result fetched through the API.
+  answer's query can be saved, which gives a link that returns its current
+  result to a spreadsheet or another system.
 - **Operations.** Daily AI token caps, snapshot retention, housekeeping of
   logs and scratch data, disk guards, and a web UI in English, French,
   Portuguese, Spanish, Malagasy and Kiswahili.

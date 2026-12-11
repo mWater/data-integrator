@@ -406,8 +406,9 @@ flowchart LR
   runs under the analytical role (4.4), with results shown as tables,
   charts, and maps, and the generated query available for inspection. An
   editor or admin can save the query behind an answer under a name; the API
-  then returns its current result as JSON or CSV at a fixed address, so
-  another system can reuse the answer without the assistant.
+  then returns its current result as JSON or CSV through a link that carries
+  its own key, so a spreadsheet or another system can reuse the answer
+  without the assistant and without an account.
 
 ### 3.7 AI pipeline designer
 

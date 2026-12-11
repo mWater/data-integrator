@@ -3,8 +3,9 @@
 
 /**
  * Saving an Explore answer as an API query: the context that tells result
- * blocks which chat they belong to, and the dialog that names the query and
- * then shows the address other systems call.
+ * blocks which chat they belong to, the dialog that names the query, and the
+ * pieces that show its link and how to use it, shared with the list of saved
+ * queries.
  */
 
 import { createContext, useEffect, useRef, useState } from "react"
@@ -16,9 +17,17 @@ import { SavedQuery, saveQuery } from "./api.js"
  */
 export const SaveQueryContext = createContext<{ sessionId: string } | null>(null)
 
-/** The address other systems call for a saved query's rows, on this deployment. */
-export function savedQueryRowsUrl(id: string): string {
-  return `${window.location.origin}/api/queries/${id}/rows`
+/** Formats a saved query's link can return. */
+export type LinkFormat = "csv" | "json"
+
+/**
+ * A saved query's link on this deployment: the address that returns its
+ * current rows with no sign-in, because it carries the query's key. Empty
+ * for a query whose key this user does not get.
+ */
+export function savedQueryLink(query: SavedQuery, format: LinkFormat): string {
+  if (!query.linkKey) return ""
+  return `${window.location.origin}/api/queries/${query.id}/rows?format=${format}&key=${query.linkKey}`
 }
 
 /** A value shown whole, wrapping when long, with a button that copies it. */
@@ -46,6 +55,47 @@ export function CopyLine({ value }: { value: string }) {
   )
 }
 
+/** A saved query's link, as CSV or JSON by choice, with a button that copies it. */
+export function QueryLink({ query }: { query: SavedQuery }) {
+  const [format, setFormat] = useState<LinkFormat>("csv")
+  return (
+    <div className="query-link">
+      <div className="query-link-format" role="group" aria-label={T`Format`}>
+        <button type="button" className={format === "csv" ? "" : "secondary"} aria-pressed={format === "csv"} onClick={() => setFormat("csv")}>
+          CSV
+        </button>
+        <button type="button" className={format === "json" ? "" : "secondary"} aria-pressed={format === "json"} onClick={() => setFormat("json")}>
+          JSON
+        </button>
+      </div>
+      <CopyLine value={savedQueryLink(query, format)} />
+    </div>
+  )
+}
+
+/** Where a saved query's link goes: the few steps for a spreadsheet, a reporting tool and a script. */
+export function LinkRecipes({ query }: { query: SavedQuery }) {
+  const csv = savedQueryLink(query, "csv")
+  return (
+    <div className="link-recipes">
+      <h3>{T`Use it in`}</h3>
+      <dl>
+        <dt>Excel</dt>
+        <dd>{T`Data → From Web, then paste the CSV link.`}</dd>
+        <dt>Google Sheets</dt>
+        <dd>
+          {T`Put this formula in a cell:`} <code>{`=IMPORTDATA("${csv}")`}</code>{" "}
+          {T`It works when this site can be reached from the internet.`}
+        </dd>
+        <dt>Power BI</dt>
+        <dd>{T`Get data → Web, then paste the CSV link.`}</dd>
+        <dt>{T`A script`}</dt>
+        <dd><code>{`curl "${csv}"`}</code></dd>
+      </dl>
+    </div>
+  )
+}
+
 /** Props for the save dialog. */
 interface SaveQueryDialogProps {
   /** The Explore chat holding the result */
@@ -58,7 +108,7 @@ interface SaveQueryDialogProps {
   onClose: () => void
 }
 
-/** Names an answer's query and saves it, then shows the address that returns its current rows. */
+/** Names an answer's query and saves it, then shows the link that returns its current rows and how to use it. */
 export function SaveQueryDialog({ sessionId, resultId, suggestedName, onClose }: SaveQueryDialogProps) {
   const [name, setName] = useState(suggestedName)
   const [busy, setBusy] = useState(false)
@@ -86,7 +136,6 @@ export function SaveQueryDialog({ sessionId, resultId, suggestedName, onClose }:
     }
   }
 
-  const url = saved ? savedQueryRowsUrl(saved.id) : ""
   return (
     <>
       <div className="modal-backdrop" onClick={onClose} />
@@ -94,12 +143,13 @@ export function SaveQueryDialog({ sessionId, resultId, suggestedName, onClose }:
         <h2>{T`Save as API query`}</h2>
         {saved ? (
           <>
-            <p>{T`“${saved.name}” is saved. This address returns its current result each time it is called, as JSON, or as CSV with ?format=csv:`}</p>
-            <CopyLine value={url} />
-            <p>{T`Another system calls it with a personal access token:`}</p>
-            <pre className="block-sql">{`curl -H "Authorization: Bearer $TOKEN" "${url}"`}</pre>
+            <p>{T`“${saved.name}” is saved. This link returns its current result every time it is opened:`}</p>
+            <QueryLink query={saved} />
+            <p>{T`Anyone with this link can read this result, and nothing else. No sign-in is needed.`}</p>
+            <LinkRecipes query={saved} />
             <p>
-              {T`It is listed on the Explore page, where it can be deleted:`} <a href="#/explore">{T`Saved queries`}</a>
+              {T`It is listed on the Explore page, where its link can be replaced and it can be deleted:`}{" "}
+              <a href="#/explore">{T`Saved queries`}</a>
             </p>
             <div className="confirm-actions">
               <button type="button" onClick={onClose}>{T`Done`}</button>
@@ -107,7 +157,7 @@ export function SaveQueryDialog({ sessionId, resultId, suggestedName, onClose }:
           </>
         ) : (
           <>
-            <p>{T`Keeps this answer's query under a name, so that other systems can fetch its current result through the API. The query runs again each time it is called.`}</p>
+            <p>{T`Keeps this answer's query under a name and gives it a link. The link returns the query's current result to a spreadsheet or another system; the query runs again each time.`}</p>
             {error && <div className="error" role="alert">{error}</div>}
             <label>
               <span>{T`Name`}</span>
