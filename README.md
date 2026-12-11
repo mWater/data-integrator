@@ -159,7 +159,8 @@ tags from its `RUNTIME_IMAGES` export.
 [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, code conventions, and how pull
 requests are handled. Report vulnerabilities privately per
 [SECURITY.md](SECURITY.md), never through an issue. [PRIVACY.md](PRIVACY.md)
-covers personal data.
+covers personal data. Everyone taking part in the project is expected to
+follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License and ownership
 
@@ -174,5 +175,5 @@ shows it from the first commit. No code was taken from mWater's private
 codebase (its existing platform or its earlier data integrator), so there is
 no pre-existing (background) code to list or license separately. Like any
 project it has public npm dependencies; [NOTICE](NOTICE) names the one that
-mWater publishes (`ez-localize`, Apache 2.0) and the third-party data the
-repository includes.
+mWater publishes (`ez-localize`, Apache 2.0) and the third-party data and
+text the repository includes.

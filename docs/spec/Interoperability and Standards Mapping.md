@@ -269,7 +269,7 @@ Public Goods Standard. The mapping onto the DPG Standard's indicators:
 | Mechanism for data extraction | Complete data egress through standard formats (CSV, GeoJSON, COG, SQL); no lock-in formats exist |
 | Privacy and applicable law | Integrations hold environmental and infrastructure data. Personal data is limited to account emails, the uploader and filename of uploaded files, and whatever an operator chooses to ingest; viewers never see uploaders or original filenames, and admins can purge an uploaded file version. The deploying institution is the data controller under its own data protection law; `PRIVACY.md` lists what is held, for how long, and where data can leave a deployment |
 | Standards and best practices | This document; dependency licensing verified with SPDX identifiers and an SBOM in CI |
-| Do no harm by design | Role-gated access, sandboxed untrusted code, encrypted secrets, no default credentials |
+| Do no harm by design | Role-gated access, sandboxed untrusted code, encrypted secrets, no default credentials. The platform publishes no content from the public, and the repository's code of conduct (Contributor Covenant 2.1) covers conduct in the project and names where to report it |
 
 Dependency hygiene is continuous: the build verifies that every Node.js
 production dependency and every Python package in the runtime image carries

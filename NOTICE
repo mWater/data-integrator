@@ -39,3 +39,8 @@ are published, not that they contain other code.
 apps/server/static/boundaries/ contains country boundaries derived from
 Natural Earth (https://www.naturalearthdata.com), which is in the public
 domain.
+
+CODE_OF_CONDUCT.md is the Contributor Covenant, version 2.1
+(https://www.contributor-covenant.org), used under the Creative Commons
+Attribution 4.0 International license, with the contact for reports filled
+in.
