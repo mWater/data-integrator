@@ -90,3 +90,9 @@ after adding strings.
 
 Do not report vulnerabilities through issues or pull requests. See
 [SECURITY.md](SECURITY.md).
+
+## Conduct
+
+Taking part in this project, in issues, pull requests and reviews, means
+following the [code of conduct](CODE_OF_CONDUCT.md). It says where to report
+a problem.

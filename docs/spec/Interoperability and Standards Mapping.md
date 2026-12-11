@@ -261,15 +261,15 @@ Public Goods Standard. The mapping onto the DPG Standard's indicators:
 
 | DPG indicator | How the platform meets it |
 |---|---|
-| Relevance to SDGs | Directly supports SDG 6 (water and sanitation) and SDG 13 (climate) monitoring and early warning |
+| Relevance to SDGs | Primarily SDG 6 (targets 6.1, 6.4 and 6.5), with SDG 13 (13.1 and 13.3), SDG 11 (11.5) and SDG 17 (17.18); the repository's README says what supports each target |
 | Open licensing | Apache 2.0 for all platform code; OSI-approved throughout |
 | Clear ownership | Copyright is held by UNICEF and stated in `NOTICE`; all code is Apache 2.0. The code was written for this project from an empty repository, and the public commit history shows its provenance from the first commit |
 | Platform independence | Self-hosted on commodity Linux; no mandatory vendor account or hosted service; the AI model is a replaceable, optional dependency with a documented capability profile, satisfiable by open-weights models |
 | Documentation | Architecture, standards mapping, deployment and API documentation ship in the repository; the API self-describes via OpenAPI and the raster catalog via STAC |
 | Mechanism for data extraction | Complete data egress through standard formats (CSV, GeoJSON, COG, SQL); no lock-in formats exist |
-| Privacy and applicable law | Integrations hold environmental and infrastructure data. Personal data is limited to account emails, the uploader and filename of uploaded files, and whatever an operator chooses to ingest; viewers never see uploaders or original filenames, and admins can purge an uploaded file version |
+| Privacy and applicable law | Integrations hold environmental and infrastructure data. Personal data is limited to account emails, the uploader and filename of uploaded files, and whatever an operator chooses to ingest; viewers never see uploaders or original filenames, and admins can purge an uploaded file version. The deploying institution is the data controller under its own data protection law; `PRIVACY.md` lists what is held, for how long, and where data can leave a deployment |
 | Standards and best practices | This document; dependency licensing verified with SPDX identifiers and an SBOM in CI |
-| Do no harm by design | Role-gated access, sandboxed untrusted code, encrypted secrets, no default credentials |
+| Do no harm by design | Role-gated access, sandboxed untrusted code, encrypted secrets, no default credentials. The platform publishes no content from the public, and the repository's code of conduct (Contributor Covenant 2.1) covers conduct in the project and names where to report it |
 
 Dependency hygiene is continuous: the build verifies that every Node.js
 production dependency and every Python package in the runtime image carries
