@@ -7,6 +7,16 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- The designer is told how to make columns and bands self-describing. Its
+  instructions listed `units` as an optional field and said nothing more, so
+  whether a measurement carried its unit was left to chance. They now say to
+  name each column and band for what it holds, to declare units on every one
+  that holds a measurement, and never to infer a unit from the values: one
+  that neither the source's documentation nor the data's metadata states is
+  left out, and the table's description or the source's limitations say it
+  is not documented. Units stay optional in the definition format, because
+  identifiers, codes and ranks have none and some sources do not document
+  theirs. Installed integrations are not changed.
 - The server tests skip, and no longer fail, where there is no database to
   test against. With neither podman nor `TEST_DATABASE_URL`, 25 of the
   server's test files failed with "spawn podman ENOENT"; their database tests

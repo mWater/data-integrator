@@ -115,10 +115,14 @@ formats in 2.1 and 2.2.
 - **Time.** All timestamps are ISO 8601 in UTC, including raster snapshot
   observation times (instants or explicit ranges) and run records. Cron
   triggers evaluate in UTC.
-- **Units.** Raster bands and numeric columns declare their units;
-  library entries use SI or the source discipline's canonical unit (for
-  example cubic meters per second for discharge), recorded in the catalog
-  and surfaced through the API.
+- **Units.** Raster bands and columns that hold a measurement declare
+  their units when the source documents them; library entries use SI or the
+  source discipline's canonical unit (for example cubic meters per second
+  for discharge), recorded in the catalog and surfaced through the API.
+  Units are optional in the format: identifier, code and rank columns have
+  none, and a unit the source does not document is left out and not guessed,
+  with the gap stated in the table's description or, for a band, in the
+  source's limitations.
 - **Missing data.** Bands declare their nodata sentinel; the analytical SQL
   surface and the tile renderer honor the files' nodata, so sentinels never
   contaminate statistics or maps when the files carry the declared value.
