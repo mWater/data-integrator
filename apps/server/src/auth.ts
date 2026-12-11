@@ -85,7 +85,7 @@ async function replacePassword(
     `WITH changed AS (
        UPDATE app.users SET password_hash = $2, password_changed_at = now(), failed_logins = 0, locked_until = NULL,
          updated_at = now()
-       WHERE ${match} = $1 RETURNING id
+       WHERE ${match} = $1 AND removed_at IS NULL RETURNING id
      ), ended AS (
        DELETE FROM app.auth_sessions s USING changed
        WHERE s.user_id = changed.id AND s.token_hash IS DISTINCT FROM $3

@@ -7,6 +7,17 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- An administrator can remove an account. An account could only be
+  disabled, which kept its email address in the database for good. Under
+  Settings, Manage Users, "Remove" erases the account's email address and password
+  and deletes its sign-in sessions, API tokens and AI chats. What the account
+  saved (versions of integrations and dashboards, uploaded files, published
+  dashboards) stays and shows no author. The design session of an installed
+  integration stays with the integration, no longer linked to the account.
+  Removal cannot be undone, the address is free for a new account, and an
+  administrator cannot remove their own account or the last active one. Also
+  `DELETE /api/users/:id`. **Database change:** one migration, applied by
+  `deploy/update.sh`.
 - Three documents for the Digital Public Goods Standard. The README states
   which Sustainable Development Goals the platform serves, target by target,
   with what in the platform supports each. The new [PRIVACY.md](PRIVACY.md)

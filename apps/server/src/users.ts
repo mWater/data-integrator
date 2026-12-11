@@ -4,6 +4,8 @@
 import { randomBytes } from "node:crypto"
 import pg from "pg"
 import { AuthUser, hashPassword, setPasswordById } from "./auth.js"
+import type { AgentService } from "./agent/service.js"
+import { SessionDeleteRefusedError } from "./agent/types.js"
 
 /** One user as the admin management UI sees it. */
 export interface ManagedUser {
@@ -22,6 +24,20 @@ export interface ManagedUser {
 /** Outcome of a guarded user mutation. */
 export type UserUpdateResult =
   | { ok: true; user: ManagedUser }
+  | { ok: false; reason: "not-found" | "last-admin" }
+
+/** What account removal needs of a session service: which kind it runs, and its delete. */
+export type SessionRemover = Pick<AgentService, "kind" | "deleteSession">
+
+/** Outcome of removing an account. */
+export type AccountRemovalResult =
+  | {
+      ok: true
+      /** AI sessions of the account that were deleted */
+      sessionsDeleted: number
+      /** AI sessions that stay, no longer linked to the account */
+      sessionsKept: number
+    }
   | { ok: false; reason: "not-found" | "last-admin" }
 
 /** Random initial password (16 URL-safe chars), matching the CLI. */
@@ -64,10 +80,10 @@ export async function createManagedUser(
   return { user: toManagedUser(result.rows[0]), password }
 }
 
-/** All users, oldest first. */
+/** All users, by email; removed accounts are left out. */
 export async function listUsers(pool: pg.Pool): Promise<ManagedUser[]> {
   const result = await pool.query(
-    "SELECT id, email, role, disabled, created_at FROM app.users ORDER BY lower(email)"
+    "SELECT id, email, role, disabled, created_at FROM app.users WHERE removed_at IS NULL ORDER BY lower(email)"
   )
   return result.rows.map(toManagedUser)
 }
@@ -75,7 +91,7 @@ export async function listUsers(pool: pg.Pool): Promise<ManagedUser[]> {
 /**
  * Applies a role or disabled change unless it would leave the deployment with
  * no active admin. Locks the active-admin rows so concurrent demotions cannot
- * each see the other admin as still standing.
+ * each see the other admin as still standing. A removed account is not found.
  */
 async function guardedUpdate(
   pool: pg.Pool,
@@ -87,7 +103,10 @@ async function guardedUpdate(
   try {
     await client.query("BEGIN")
     const admins = await client.query("SELECT id FROM app.users WHERE role = 'admin' AND NOT disabled FOR UPDATE")
-    const target = await client.query("SELECT id, role, disabled FROM app.users WHERE id = $1", [id])
+    const target = await client.query(
+      "SELECT id, role, disabled FROM app.users WHERE id = $1 AND removed_at IS NULL",
+      [id]
+    )
     if (target.rows.length === 0) {
       await client.query("ROLLBACK")
       return { ok: false, reason: "not-found" }
@@ -156,4 +175,78 @@ export async function setDisabled(pool: pg.Pool, id: string, disabled: boolean):
 export async function resetPassword(pool: pg.Pool, id: string, keepToken: string | null = null): Promise<string | null> {
   const password = generatePassword()
   return (await setPasswordById(pool, id, password, keepToken)) ? password : null
+}
+
+/**
+ * Removes an account: what identifies the person goes, and what the account
+ * saved stays. Its sign-in sessions, API tokens and AI sessions are deleted,
+ * its email and password are replaced with values nobody can sign in with,
+ * and its daily AI usage moves to the count that belongs to no user, so the
+ * deployment's totals do not change. The row stays, because versions, uploads
+ * and published dashboards refer to it; they then show no author.
+ *
+ * An AI session its service refuses to delete (a design session that belongs
+ * to an installed integration, or one with a run in progress) stays without
+ * its link to the account, and so does a session of a kind that has no
+ * service here. Refuses to remove the last active admin.
+ *
+ * The account is closed first, then its sessions are deleted, then it is
+ * scrubbed. A failure part-way leaves it disabled and not yet removed, and
+ * removing it again finishes the work.
+ */
+export async function removeAccount(pool: pg.Pool, id: string, services: SessionRemover[]): Promise<AccountRemovalResult> {
+  const closed = await guardedUpdate(
+    pool,
+    id,
+    () => true,
+    async client => {
+      await client.query("DELETE FROM app.auth_sessions WHERE user_id = $1", [id])
+      await client.query("DELETE FROM app.api_tokens WHERE user_id = $1", [id])
+      return client.query(
+        `UPDATE app.users SET disabled = true, updated_at = now()
+         WHERE id = $1 RETURNING id, email, role, disabled, created_at`,
+        [id]
+      )
+    }
+  )
+  if (!closed.ok) return closed
+
+  const sessions = await pool.query("SELECT id, kind FROM app.agent_sessions WHERE user_id = $1", [id])
+  let sessionsDeleted = 0
+  for (const session of sessions.rows) {
+    const service = services.find(candidate => candidate.kind === session.kind)
+    if (!service) continue
+    try {
+      if (await service.deleteSession(session.id)) sessionsDeleted++
+    } catch (err) {
+      if (!(err instanceof SessionDeleteRefusedError)) throw err
+    }
+  }
+
+  const client = await pool.connect()
+  try {
+    await client.query("BEGIN")
+    const kept = await client.query("UPDATE app.agent_sessions SET user_id = NULL WHERE user_id = $1", [id])
+    await client.query(
+      `WITH moved AS (DELETE FROM app.ai_usage WHERE user_id = $1 RETURNING day, tokens)
+       INSERT INTO app.ai_usage (day, user_id, tokens) SELECT day, NULL, tokens FROM moved
+       ON CONFLICT (day, user_id) DO UPDATE SET tokens = app.ai_usage.tokens + EXCLUDED.tokens`,
+      [id]
+    )
+    // The .invalid domain is reserved, so the placeholder can never be a real address
+    await client.query(
+      `UPDATE app.users SET email = 'removed-' || id || '@removed.invalid', password_hash = 'removed', role = 'viewer',
+         disabled = true, failed_logins = 0, locked_until = NULL, ai_acknowledged_at = NULL,
+         removed_at = now(), updated_at = now()
+       WHERE id = $1`,
+      [id]
+    )
+    await client.query("COMMIT")
+    return { ok: true, sessionsDeleted, sessionsKept: kept.rowCount ?? 0 }
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {})
+    throw err
+  } finally {
+    client.release()
+  }
 }

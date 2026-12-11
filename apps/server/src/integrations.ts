@@ -198,7 +198,7 @@ export async function listIntegrationVersions(pool: pg.Pool, id: string): Promis
     `SELECT v.version, v.created_at, u.email AS created_by, v.definition->'name' AS name,
             v.definition->'aoi' AS aoi, v.definition ? 'aoi' AS has_aoi
      FROM app.integration_versions v
-     LEFT JOIN app.users u ON u.id = v.created_by
+     LEFT JOIN app.users u ON u.id = v.created_by AND u.removed_at IS NULL
      WHERE v.integration_id = $1 ORDER BY v.version DESC`,
     [id]
   )

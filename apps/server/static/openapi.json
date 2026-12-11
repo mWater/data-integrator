@@ -236,6 +236,18 @@
         }
       }
     },
+    "/api/users/{id}": {
+      "delete": {
+        "summary": "Remove an account: its email address and password are erased and its sessions, tokens and AI sessions deleted; what it saved stays and shows no author. Cannot be undone; refuses yourself or the last active admin (admin)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "{ sessionsDeleted, sessionsKept }: AI sessions deleted, and those kept without their link to the account" },
+          "400": { "description": "Your own account" },
+          "404": { "description": "No such user" },
+          "409": { "description": "Last active admin" }
+        }
+      }
+    },
     "/api/tables": {
       "get": {
         "summary": "List queryable tables with their declared column schemas",

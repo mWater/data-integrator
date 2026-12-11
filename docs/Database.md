@@ -322,7 +322,8 @@ dashboards and design sessions; viewer reads data and dashboards and uses Explor
 | email | citext unique | |
 | password_hash | text | scrypt |
 | role | text | admin, editor, viewer |
-| disabled | boolean | offboarding without deleting attribution |
+| disabled | boolean | blocks sign-in; the account and its history stay |
+| removed_at | timestamptz null | when the account was removed (`removeAccount` in `users.ts`): the email is replaced with `removed-<id>@removed.invalid`, the password hash with a value nothing verifies against, and the account's sessions, tokens and AI sessions are deleted. The row stays as the target of the columns that record who saved what; those then show no author. Left out of user lists |
 | failed_logins | int | lockout counter |
 | locked_until | timestamptz null | |
 | ai_acknowledged_at | timestamptz null | one-time acceptance that AI features send data to a hosted model provider |

@@ -122,7 +122,7 @@ export async function setDashboardPublic(pool: pg.Pool, id: string, isPublic: bo
 export async function listDashboards(pool: pg.Pool): Promise<DashboardSummary[]> {
   const result = await pool.query(
     `SELECT d.id, d.name, d.current_version, d.updated_at, d.public, d.published_at, u.email AS published_by
-     FROM app.dashboards d LEFT JOIN app.users u ON u.id = d.published_by
+     FROM app.dashboards d LEFT JOIN app.users u ON u.id = d.published_by AND u.removed_at IS NULL
      ORDER BY d.updated_at DESC`
   )
   return result.rows.map((row) => ({
@@ -143,7 +143,7 @@ export async function getDashboard(pool: pg.Pool, id: string): Promise<Dashboard
             v.source, v.queries, v.layers, v.kit_version, v.bundle_js, v.bundle_css
      FROM app.dashboards d
      JOIN app.dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
-     LEFT JOIN app.users u ON u.id = d.published_by
+     LEFT JOIN app.users u ON u.id = d.published_by AND u.removed_at IS NULL
      WHERE d.id = $1`,
     [id]
   )
@@ -283,7 +283,7 @@ export async function listDashboardVersions(pool: pg.Pool, id: string): Promise<
   if (exists.rows.length === 0) return null
   const result = await pool.query(
     `SELECT v.version, v.created_at, u.email AS created_by, v.restored_from
-     FROM app.dashboard_versions v LEFT JOIN app.users u ON u.id = v.created_by
+     FROM app.dashboard_versions v LEFT JOIN app.users u ON u.id = v.created_by AND u.removed_at IS NULL
      WHERE v.dashboard_id = $1
      ORDER BY v.version DESC`,
     [id]

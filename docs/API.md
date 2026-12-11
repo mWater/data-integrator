@@ -60,6 +60,16 @@ role. Every route below needs one of the two unless it says otherwise.
   also signs that user out of every session),
   `PUT /api/users/:id/role {role}`, `PUT /api/users/:id/disabled {disabled}`.
   The last active admin cannot be demoted or disabled.
+- `DELETE /api/users/:id` (admin) - removes an account, for a person who has
+  left or asks for their details to be removed. Its email address and password
+  are erased, and its sessions, personal access tokens and AI sessions are
+  deleted. What the account saved (integration and dashboard versions,
+  uploaded files, published dashboards) stays and shows no author. Returns
+  `{sessionsDeleted, sessionsKept}`: an AI session is kept, without its link
+  to the account, when it is the design session of an installed integration
+  or has a run in progress. The account leaves the user list and cannot be
+  restored; its email address can be used for a new account. An admin cannot
+  remove their own account or the last active admin (409).
 
 ### Roles
 

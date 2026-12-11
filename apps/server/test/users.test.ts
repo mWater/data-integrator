@@ -10,7 +10,10 @@ import { fileURLToPath } from "node:url"
 import pg from "pg"
 import { migrate } from "../src/migrations.js"
 import { createApiToken, createAuthSession, createUser, getSessionUser, setPassword } from "../src/auth.js"
-import { setDisabled } from "../src/users.js"
+import { removeAccount, setDisabled } from "../src/users.js"
+import { SessionDeleteRefusedError } from "../src/agent/types.js"
+import { installIntegration } from "../src/install.js"
+import { listIntegrationVersions } from "../src/integrations.js"
 import { createApiServer } from "../src/server.js"
 import { TileRenderer } from "../src/tiles.js"
 import { RasterStore } from "../src/rasterStore.js"
@@ -380,4 +383,148 @@ test("setPassword with no session to keep ends them all, as the CLI does", async
   assert.equal(await setPassword(pool, "cli@example.org", "cli-pass-2"), true)
   assert.equal(await getSessionUser(pool, one), null)
   assert.equal(await getSessionUser(pool, two), null)
+})
+
+test("removing an account scrubs the person and keeps what the account saved", async () => {
+  const asAdmin = { headers: { cookie: rootCookie, "content-type": "application/json" } }
+  const created = await (
+    await fetch(`${base}/api/users`, { ...asAdmin, method: "POST", body: JSON.stringify({ email: "gone@example.org", role: "editor" }) })
+  ).json()
+  const id = created.user.id as string
+  const cookie = await loginCookie("gone@example.org", created.password)
+  const bearer = await createApiToken(pool, id, "laptop")
+  await installIntegration(
+    pool,
+    {
+      id: "rm_wells",
+      name: { _base: "en", en: "Wells" },
+      trigger: {},
+      runtime: "python",
+      destinations: [{ kind: "table", tableId: "rm_wells_rows", action: "append", columns: [{ id: "site", type: "text" }] }],
+      code: "def run(ctx): ...",
+      contract: 2
+    },
+    "ready",
+    id
+  )
+  await pool.query("INSERT INTO app.agent_sessions (kind, user_id, status) VALUES ('assistant', $1, 'finished')", [id])
+  await pool.query("INSERT INTO app.ai_usage (day, user_id, tokens) VALUES ('2026-12-01', $1, 700), ('2026-12-02', $1, 50)", [id])
+  await pool.query("INSERT INTO app.ai_usage (day, user_id, tokens) VALUES ('2026-12-01', NULL, 300)")
+  assert.equal((await listIntegrationVersions(pool, "rm_wells"))[0].createdBy, "gone@example.org")
+
+  // Only an admin may, and not on their own account
+  const asEditor = await fetch(`${base}/api/users/${id}`, { method: "DELETE", headers: { cookie: editorCookie } })
+  assert.equal(asEditor.status, 403)
+  const root = await findUser("root@example.org")
+  const own = await fetch(`${base}/api/users/${root.id}`, { method: "DELETE", headers: { cookie: rootCookie } })
+  assert.equal(own.status, 400)
+
+  const removed = await fetch(`${base}/api/users/${id}`, { method: "DELETE", headers: { cookie: rootCookie } })
+  assert.equal(removed.status, 200)
+  // This server runs no session service, so the chat stays, without its owner
+  assert.deepEqual(await removed.json(), { sessionsDeleted: 0, sessionsKept: 1 })
+
+  const row = (await pool.query("SELECT * FROM app.users WHERE id = $1", [id])).rows[0]
+  assert.equal(row.email, `removed-${id}@removed.invalid`)
+  assert.equal(row.password_hash, "removed")
+  assert.equal(row.disabled, true)
+  assert.equal(row.role, "viewer")
+  assert.ok(row.removed_at)
+  const left = await pool.query(
+    `SELECT (SELECT count(*)::int FROM app.auth_sessions WHERE user_id = $1) AS sessions,
+            (SELECT count(*)::int FROM app.api_tokens WHERE user_id = $1) AS tokens,
+            (SELECT count(*)::int FROM app.agent_sessions WHERE user_id = $1) AS chats,
+            (SELECT count(*)::int FROM app.ai_usage WHERE user_id = $1) AS usage`,
+    [id]
+  )
+  assert.deepEqual(left.rows[0], { sessions: 0, tokens: 0, chats: 0, usage: 0 })
+  // The usage moved to the count that belongs to no user, so each day's total is unchanged
+  const usage = await pool.query("SELECT day::text, tokens::int FROM app.ai_usage WHERE user_id IS NULL ORDER BY day")
+  assert.deepEqual(usage.rows, [
+    { day: "2026-12-01", tokens: 1000 },
+    { day: "2026-12-02", tokens: 50 }
+  ])
+
+  assert.equal(await signedIn(cookie), false)
+  const withToken = await fetch(`${base}/api/me`, { headers: { authorization: `Bearer ${bearer}` } })
+  assert.equal(withToken.status, 401)
+  const login = await fetch(`${base}/api/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "gone@example.org", password: created.password })
+  })
+  assert.equal(login.status, 401)
+
+  // Gone from the list, and what it saved shows no author
+  const listed = (await (await fetch(`${base}/api/users`, { headers: { cookie: rootCookie } })).json()).users
+  assert.equal(listed.some((u: { id: string }) => u.id === id), false)
+  assert.equal((await listIntegrationVersions(pool, "rm_wells"))[0].createdBy, null)
+
+  // A removed account cannot be brought back, and removing it twice finds nothing
+  for (const [method, action, body] of [
+    ["PUT", "disabled", { disabled: false }],
+    ["PUT", "role", { role: "admin" }],
+    ["POST", "password", {}]
+  ] as const) {
+    const res = await fetch(`${base}/api/users/${id}/${action}`, { ...asAdmin, method, body: JSON.stringify(body) })
+    assert.equal(res.status, 404, `${action} on a removed account`)
+  }
+  const again = await fetch(`${base}/api/users/${id}`, { method: "DELETE", headers: { cookie: rootCookie } })
+  assert.equal(again.status, 404)
+
+  // The address is free for a new account
+  const recreated = await fetch(`${base}/api/users`, {
+    ...asAdmin,
+    method: "POST",
+    body: JSON.stringify({ email: "gone@example.org", role: "viewer" })
+  })
+  assert.equal(recreated.status, 201)
+  assert.notEqual((await recreated.json()).user.id, id)
+})
+
+test("removal deletes the account's AI sessions, and keeps without an owner those that refuse", async () => {
+  const user = await createUser(pool, "chatty@example.org", "chatty-pass-1", "editor")
+  const insert = async (kind: string): Promise<string> =>
+    (await pool.query("INSERT INTO app.agent_sessions (kind, user_id, status) VALUES ($1, $2, 'finished') RETURNING id", [kind, user.id]))
+      .rows[0].id
+  const chat = await insert("assistant")
+  const design = await insert("designer")
+  const board = await insert("dashboard")
+  const services = [
+    {
+      kind: "assistant",
+      deleteSession: async (sessionId: string) =>
+        ((await pool.query("DELETE FROM app.agent_sessions WHERE id = $1", [sessionId])).rowCount ?? 0) > 0
+    },
+    {
+      kind: "designer",
+      deleteSession: async (): Promise<boolean> => {
+        throw new SessionDeleteRefusedError("This session designs integration rm_wells; delete the integration to remove it")
+      }
+    }
+  ]
+
+  assert.deepEqual(await removeAccount(pool, user.id, services), { ok: true, sessionsDeleted: 1, sessionsKept: 2 })
+  const rows = await pool.query("SELECT id, user_id FROM app.agent_sessions WHERE id = ANY($1) ORDER BY kind", [[chat, design, board]])
+  assert.deepEqual(
+    rows.rows.map(r => [r.id, r.user_id]),
+    [
+      [board, null],
+      [design, null]
+    ]
+  )
+})
+
+test("removing the last active admin is refused", async () => {
+  const root = await findUser("root@example.org")
+  const others = await pool.query(
+    "UPDATE app.users SET disabled = true WHERE role = 'admin' AND NOT disabled AND id <> $1 RETURNING id",
+    [root.id]
+  )
+  try {
+    assert.deepEqual(await removeAccount(pool, root.id, []), { ok: false, reason: "last-admin" })
+    assert.equal(await signedIn(rootCookie), true)
+  } finally {
+    await pool.query("UPDATE app.users SET disabled = false WHERE id = ANY($1)", [others.rows.map(r => r.id)])
+  }
 })
