@@ -5,7 +5,15 @@ the release's notes on the repository's Releases page, and says when a release
 changes the database (applied by `deploy/update.sh`) or the runtime images
 (rebuilt with `IMAGES=1`).
 
-## Unreleased
+## 1.2.0 (2026-12-11)
+
+Changes made in response to UNICEF's user acceptance test report of
+7 December 2026, with the job runner work done since 1.1.0. **Database
+changes:** two migrations, applied by `deploy/update.sh`. **The runtime
+images change:** the Python image gains `pypdf`, so update with `IMAGES=1`.
+**API clients:** whole numbers are returned as JSON numbers, where they were
+text. Two settings are new and both are optional: `ALERT_WEBHOOK_URL` and
+`AGENT_RESPONSE_TIMEOUT_MIN`.
 
 - The designer is told how to make columns and bands self-describing. Its
   instructions listed `units` as an optional field and said nothing more, so
