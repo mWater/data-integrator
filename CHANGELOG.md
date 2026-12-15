@@ -5,7 +5,10 @@ the release's notes on the repository's Releases page, and says when a release
 changes the database (applied by `deploy/update.sh`) or the runtime images
 (rebuilt with `IMAGES=1`).
 
-## Unreleased
+## 1.2.1 (2026-12-15)
+
+Fixes tables whose merge setting changed after they were created. No
+database migration, and the runtime images do not change.
 
 - A table can change how it merges after it was created. A merge needs a unique
   index on its key columns, and the index was made only together with the
@@ -17,7 +20,8 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
   index. If rows already stored repeat the new key, saving is refused with a
   message that says so, and no row is changed or removed. A table already in
   this state is repaired by its next run, or that run fails with the same
-  message. No database migration.
+  message. Saving an integration now waits while one of its runs is writing
+  its output.
 
 ## 1.2.0 (2026-12-11)
 
