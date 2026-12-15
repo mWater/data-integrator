@@ -196,7 +196,7 @@ test("merge without its index says the definition moved on", { skip: !DB_AVAILAB
   await ensureTable(client, append)
   await assert.rejects(
     applyRows(client, { ...append, action: "merge", mergeColumns: ["site"] }, [{ site: "a" }], RUN_A),
-    /merge columns changed while this run was in progress/
+    /integration was changed while this run was in progress/
   )
 })
 

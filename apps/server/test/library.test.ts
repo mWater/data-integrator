@@ -150,6 +150,34 @@ test("library: browse, role-gated install, update detection with carry-over", { 
   assert.equal((await call("/api/library/nope/install", editorBearer, { method: "POST", body: "{}" })).status, 404)
 })
 
+test("library: an update whose merge key stored rows repeat is refused with the reason", { skip: !DB_AVAILABLE }, async () => {
+  const dir = path.join(libraryPath, "integrations", "lib_rekeyed")
+  const publish = (setting: object) =>
+    writeFile(
+      path.join(dir, "definition.json"),
+      JSON.stringify({
+        ...DEFINITION,
+        id: "lib_rekeyed",
+        destinations: [{ kind: "table", tableId: "lib_rekeyed_rows", columns: [{ id: "name", type: "text" }], ...setting }]
+      })
+    )
+  const install = () => call("/api/library/lib_rekeyed/install", editorBearer, { method: "POST", body: "{}" })
+  await mkdir(dir, { recursive: true })
+  await writeFile(path.join(dir, "code.mjs"), "export default async function run() { return {} }\n")
+  try {
+    await publish({ action: "append" })
+    assert.equal((await install()).status, 200)
+    await pool.query("INSERT INTO data.lib_rekeyed_rows (_run_id, name) SELECT gen_random_uuid(), 'a' FROM generate_series(1, 2)")
+
+    await publish({ action: "merge", mergeColumns: ["name"] })
+    const refused = await install()
+    assert.equal(refused.status, 409)
+    assert.match((await refused.json()).error, /lib_rekeyed_rows cannot merge on name/)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 test("settings: editors set values as versioned edits; library updates keep the ones still valid", { skip: !DB_AVAILABLE }, async () => {
   const label = { _base: "en", en: "Months" }
   const withSettings = (max: number) => ({

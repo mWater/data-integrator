@@ -83,6 +83,14 @@ test("a table changed to merge after it was created can be merged into", { skip:
   assert.deepEqual((await pool.query("SELECT site, level FROM data.to_merge_rows")).rows, [{ site: "a", level: 5 }])
 })
 
+test("a table changed from merge to append takes repeated keys", { skip: !DB_AVAILABLE }, async () => {
+  await installIntegration(pool, withTable("to_append", { action: "merge", mergeColumns: ["site"] }))
+  await addSites("to_append", ["a"])
+  await installIntegration(pool, withTable("to_append", { action: "append" }))
+  await addSites("to_append", ["a"])
+  assert.equal((await pool.query("SELECT 1 FROM data.to_append_rows")).rowCount, 2)
+})
+
 test("a merge key that stored rows repeat refuses the install whole", { skip: !DB_AVAILABLE }, async () => {
   await installIntegration(pool, withTable("repeats", { action: "append" }))
   await addSites("repeats", ["a", "a", "b"])

@@ -658,10 +658,14 @@ export async function executeRun(deps: ExecutorDeps, run: RunRow, opts?: RunOpti
       await client.query("BEGIN")
       const rowCounts: Record<string, number> = {}
       // An install that changes the merge columns updates the index itself;
-      // this repairs a table left without the right one. Skipped when a newer
-      // definition was installed while the job ran: the table's shape is its
+      // this repairs a table left without the right one. Not when a newer
+      // definition was installed while the job ran, as the index then follows
+      // that one. The row lock makes an install wait for this commit, so it
+      // cannot land between the check and the writes
       if (!scratch) {
-        const installed = await client.query("SELECT version FROM app.integrations WHERE id = $1", [run.integration_id])
+        const installed = await client.query("SELECT version FROM app.integrations WHERE id = $1 FOR KEY SHARE", [
+          run.integration_id
+        ])
         if (installed.rows[0]?.version === definitionVersion) {
           const written = new Set([...Object.keys(output.data ?? {}), ...stagedTables.map(s => s.spec.tableId)])
           for (const tableId of written) {

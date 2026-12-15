@@ -16,6 +16,7 @@ import { migrate } from "../src/migrations.js"
 import { installIntegration } from "../src/install.js"
 import { loadLibraryEntry } from "../src/library.js"
 import { claimNextRun, executeRun, ExecutorDeps } from "../src/executor.js"
+import { MergeKeyConflictError } from "../src/destinations.js"
 import { cleanupScratch, draftSchema, scratchLayerId } from "../src/scratch.js"
 import { JOB_TMP_DIR } from "../src/jobTmp.js"
 import { RasterStore } from "../src/rasterStore.js"
@@ -242,6 +243,95 @@ test("a run restores a missing merge index, or says which rows prevent it", { sk
   assert.equal(refused.status, "failed")
   assert.match(refused.error, /cannot merge on site: its stored rows have 1 key/)
   assert.equal((await pool.query("SELECT 1 FROM data.e2e_unindexed_rows")).rowCount, 2)
+}, { timeout: 180_000 })
+
+/** An integration writing one table of sites, changed to merge while a run of it is in progress. */
+function changedMidRun(id: string, merge: boolean, code: string): IntegrationDefinition {
+  return {
+    id,
+    name: { _base: "en", en: id },
+    trigger: {},
+    runtime: "python",
+    destinations: [
+      {
+        kind: "table",
+        tableId: `${id}_rows`,
+        columns: [{ id: "site", type: "text" }],
+        ...(merge ? { action: "merge", mergeColumns: ["site"] } : { action: "append" })
+      }
+    ],
+    code,
+    contract: 2
+  }
+}
+
+/** Queues and claims a manual run. */
+async function claimManual(id: string) {
+  await pool.query(`INSERT INTO app.runs (integration_id, trigger, status) VALUES ($1, 'manual', 'queued')`, [id])
+  const claimed = await claimNextRun(pool, "test-worker")
+  assert.ok(claimed)
+  return claimed
+}
+
+test("a run leaves the merge index of a definition installed while its job ran", { skip: !AVAILABLE }, async () => {
+  const id = "e2e_outdated"
+  const code = `
+import sys, time
+
+def run(ctx):
+    print("started", file=sys.stderr, flush=True)
+    time.sleep(5)
+    return {"data": {"e2e_outdated_rows": [{"site": "a"}]}}
+`
+  await installIntegration(pool, changedMidRun(id, false, code))
+  const claimed = await claimManual(id)
+  let install: Promise<{ version: number }> | null = null
+  await executeRun(deps, claimed, {
+    onLogLine: line => {
+      if (line.includes("started")) install ??= installIntegration(pool, changedMidRun(id, true, code))
+    }
+  })
+  assert.ok(install, "installed while the job ran")
+  assert.equal((await (install as Promise<{ version: number }>)).version, 2)
+  const run = await pool.query("SELECT status, error, definition_version FROM app.runs WHERE id = $1", [claimed.id])
+  assert.equal(run.rows[0].status, "succeeded", run.rows[0].error ?? "")
+  assert.equal(run.rows[0].definition_version, 1)
+  const index = await pool.query("SELECT 1 FROM pg_indexes WHERE schemaname = 'data' AND indexname = 'e2e_outdated_rows_merge'")
+  assert.equal(index.rowCount, 1)
+}, { timeout: 180_000 })
+
+test("an install waits for a run that is writing, and judges the rows it wrote", { skip: !AVAILABLE }, async () => {
+  const id = "e2e_waits"
+  const code = `def run(ctx):\n    return {"data": {"e2e_waits_rows": [{"site": "a"}, {"site": "a"}]}}`
+  await installIntegration(pool, changedMidRun(id, false, code))
+  const claimed = await claimManual(id)
+  const waiting = async (n: number) => {
+    const deadline = Date.now() + 60_000
+    for (;;) {
+      const blocked = await pool.query(
+        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+      )
+      if (blocked.rows[0].n >= n) return
+      assert.ok(Date.now() < deadline, `${n} sessions waiting on a lock`)
+      await new Promise(resolve => setTimeout(resolve, 50))
+    }
+  }
+  // Holds the run's commit at its first insert
+  const blocker = await pool.connect()
+  try {
+    await blocker.query("BEGIN")
+    await blocker.query("LOCK TABLE data.e2e_waits_rows IN EXCLUSIVE MODE")
+    const run = executeRun(deps, claimed)
+    await waiting(1)
+    const install = assert.rejects(installIntegration(pool, changedMidRun(id, true, code)), MergeKeyConflictError)
+    await waiting(2)
+    await blocker.query("COMMIT")
+    await Promise.all([run, install])
+  } finally {
+    await blocker.query("ROLLBACK").catch(() => {})
+    blocker.release()
+  }
+  assert.equal((await pool.query("SELECT 1 FROM data.e2e_waits_rows")).rowCount, 2)
 }, { timeout: 180_000 })
 
 test("settings reach ctx.params resolved; a rebuild starts from no state and an empty /work", { skip: !AVAILABLE }, async () => {

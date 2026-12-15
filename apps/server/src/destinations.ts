@@ -85,9 +85,14 @@ function mergeIndexName(tableName: string): string {
 }
 
 /** The unique index that ON CONFLICT needs to upsert on the merge columns. */
-function mergeIndexDdl(schema: string, tableName: string, spec: TableDestination): string {
+function mergeIndexDdl(
+  schema: string,
+  tableName: string,
+  spec: TableDestination,
+  indexName = mergeIndexName(tableName)
+): string {
   const mergeCols = (spec.mergeColumns ?? []).map(ident).join(", ")
-  return `CREATE UNIQUE INDEX ${ident(mergeIndexName(tableName))} ON ${ident(schema)}.${ident(tableName)} (${mergeCols})`
+  return `CREATE UNIQUE INDEX ${ident(indexName)} ON ${ident(schema)}.${ident(tableName)} (${mergeCols})`
 }
 
 /**
@@ -164,8 +169,12 @@ export async function ensureMergeIndex(client: pg.ClientBase, spec: TableDestina
       )
     }
   }
+  // Dropping an index blocks the table's readers until commit, and building one
+  // does not, so the new index is complete before the old one goes
+  const building = `${spec.tableId.slice(0, 57)}_rekey`
+  if (want) await client.query(mergeIndexDdl(schema, spec.tableId, spec, building))
   if (have) await client.query(`DROP INDEX ${ident(schema)}.${ident(name)}`)
-  if (want) await client.query(mergeIndexDdl(schema, spec.tableId, spec))
+  if (want) await client.query(`ALTER INDEX ${ident(schema)}.${ident(building)} RENAME TO ${ident(name)}`)
 }
 
 /** Insert chunk size; keeps parameter counts well under the wire limit. */
@@ -264,7 +273,7 @@ async function applyToDestination(
       // The run's caller ensured the index, unless a newer definition owns the table by now
       if ((err as { code?: string }).code === "42P10") {
         throw new Error(
-          `Table ${spec.tableId}: the integration's merge columns changed while this run was in progress; run it again`
+          `Table ${spec.tableId}: the integration was changed while this run was in progress; run it again`
         )
       }
       throw err
