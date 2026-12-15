@@ -4,7 +4,7 @@
 
 # Updates a host provisioned by setup.sh: optionally checks out a release, then
 # rebuilds, migrates, re-applies host guards and restarts. Run as root on the host:
-#   REF=v1.2.0 bash /opt/data-integrator/deploy/update.sh
+#   REF=v1.2.1 bash /opt/data-integrator/deploy/update.sh
 #
 # Configuration (environment variables):
 #   REF      (optional) tag, branch or commit to fetch from origin and check out
