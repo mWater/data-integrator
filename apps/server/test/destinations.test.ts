@@ -14,7 +14,9 @@ import pg from "pg"
 import { TableDestination } from "@data-integrator/definitions"
 import { migrate } from "../src/migrations.js"
 import {
+  ensureMergeIndex,
   ensureTable,
+  MergeKeyConflictError,
   applyRows,
   applyStagedTable,
   dropOrphanStagedTables,
@@ -113,6 +115,89 @@ test("additive evolution adds new columns only", { skip: !DB_AVAILABLE }, async 
     `SELECT column_name FROM information_schema.columns WHERE table_schema = 'data' AND table_name = 'sites'`
   )
   assert.ok(cols.rows.some(r => r.column_name === "status"))
+})
+
+/** An append table to change the merge setting of; each test names its own. */
+function plainSpec(tableId: string): TableDestination {
+  return {
+    kind: "table",
+    tableId,
+    action: "append",
+    columns: [{ id: "site", type: "text" }, { id: "day", type: "date" }, { id: "level", type: "number" }]
+  }
+}
+
+/** Columns of a table's unique indexes other than its primary key. */
+async function mergeKeys(tableId: string): Promise<string[]> {
+  const result = await pool.query(
+    `SELECT indexdef FROM pg_indexes WHERE schemaname = 'data' AND tablename = $1 AND indexdef LIKE 'CREATE UNIQUE%'`,
+    [tableId]
+  )
+  return result.rows.map(r => /\((.*)\)$/.exec(r.indexdef as string)![1]).filter(cols => cols !== "_id")
+}
+
+test("ensureMergeIndex: follows the merge setting of a table that has rows", { skip: !DB_AVAILABLE }, async () => {
+  const client = pool as unknown as pg.ClientBase
+  const append = plainSpec("remerged")
+  const bySite: TableDestination = { ...append, action: "merge", mergeColumns: ["site"] }
+  const byDay: TableDestination = { ...append, action: "merge", mergeColumns: ["site", "day"] }
+  await ensureTable(client, append)
+  await applyRows(client, append, [{ site: "a", day: "2026-01-01", level: 1 }], RUN_A)
+
+  // append to merge
+  await ensureMergeIndex(client, bySite)
+  assert.deepEqual(await mergeKeys("remerged"), ["site"])
+  await applyRows(client, bySite, [{ site: "a", day: "2026-01-01", level: 2 }], RUN_B)
+  assert.deepEqual((await pool.query("SELECT level FROM data.remerged")).rows, [{ level: 2 }])
+
+  // another key: what was one row per site is now one per site and day
+  await ensureMergeIndex(client, byDay)
+  assert.deepEqual(await mergeKeys("remerged"), ["site, day"])
+  await applyRows(client, byDay, [{ site: "a", day: "2026-01-02", level: 3 }], RUN_B)
+  assert.equal((await pool.query("SELECT 1 FROM data.remerged")).rowCount, 2)
+
+  // The same columns in another order are the same key
+  await ensureMergeIndex(client, { ...byDay, mergeColumns: ["day", "site"] })
+  assert.deepEqual(await mergeKeys("remerged"), ["site, day"])
+
+  // merge to append: repeats are welcome again
+  await ensureMergeIndex(client, append)
+  assert.deepEqual(await mergeKeys("remerged"), [])
+  await applyRows(client, append, [{ site: "a", day: "2026-01-02", level: 4 }], RUN_B)
+  assert.equal((await pool.query("SELECT 1 FROM data.remerged")).rowCount, 3)
+})
+
+test("ensureMergeIndex: stored rows that repeat the key are refused and left alone", { skip: !DB_AVAILABLE }, async () => {
+  const client = pool as unknown as pg.ClientBase
+  const byDay: TableDestination = { ...plainSpec("repeated"), action: "merge", mergeColumns: ["site", "day"] }
+  await ensureTable(client, byDay)
+  const rows = [
+    { site: "a", day: "2026-01-01", level: 1 },
+    { site: "a", day: "2026-01-02", level: 2 },
+    { site: "b", day: "2026-01-01", level: 3 },
+    { site: null, day: "2026-01-01", level: 4 },
+    { site: null, day: "2026-01-02", level: 5 }
+  ]
+  await applyRows(client, byDay, rows, RUN_A)
+
+  // Two rows share site "a"; the two without a site are not counted as sharing one
+  await assert.rejects(ensureMergeIndex(client, { ...byDay, mergeColumns: ["site"] }), (err: Error) => {
+    assert.ok(err instanceof MergeKeyConflictError)
+    assert.match(err.message, /repeated cannot merge on site: its stored rows have 1 key that more than one row shares/)
+    return true
+  })
+  assert.deepEqual(await mergeKeys("repeated"), ["site, day"])
+  assert.equal((await pool.query("SELECT 1 FROM data.repeated")).rowCount, rows.length)
+})
+
+test("merge without its index says the definition moved on", { skip: !DB_AVAILABLE }, async () => {
+  const client = pool as unknown as pg.ClientBase
+  const append = plainSpec("outdated")
+  await ensureTable(client, append)
+  await assert.rejects(
+    applyRows(client, { ...append, action: "merge", mergeColumns: ["site"] }, [{ site: "a" }], RUN_A),
+    /integration was changed while this run was in progress/
+  )
 })
 
 /** Destination fed by table files: geometry column named unlike any file field. */

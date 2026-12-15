@@ -440,6 +440,15 @@ Evolution is the destination code's job, never migrations: a column added to the
 definition is added to the table at install. Removed or retyped columns are not
 altered in place; a `replace` table is rebuilt from the definition on its next run.
 
+The unique index follows the definition too. When a table starts merging or its
+`mergeColumns` change, the install rebuilds the index, and drops it when the table
+changes to append. If stored rows already repeat the new key, the whole install is
+refused and nothing changes: no row is ever removed to make a key fit.
+Rows with a null in a merge column never match, so rows stored before a new column
+joined the key stay as they are. Each run checks the index before it writes, which
+repairs a table left without the right one, or fails the run with the same message. A run holds its integration's row while
+it writes, so an install waits for it to commit.
+
 ### rasters
 
 The out-db SQL mirror of promoted snapshots: tiled PostGIS out-db rasters whose bands

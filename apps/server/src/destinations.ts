@@ -75,20 +75,31 @@ function tableDdl(schema: string, tableName: string, spec: TableDestination): st
       )
     }
   }
-  if (spec.action === "merge") {
-    const mergeCols = (spec.mergeColumns ?? []).map(ident).join(", ")
-    statements.push(
-      `CREATE UNIQUE INDEX ${ident(`${tableName}_merge`)} ON ${ident(schema)}.${ident(tableName)} (${mergeCols})`
-    )
-  }
+  if (spec.action === "merge") statements.push(mergeIndexDdl(schema, tableName, spec))
   return statements
+}
+
+/** Name of the unique index behind a table's merge action, as Postgres stores it. */
+function mergeIndexName(tableName: string): string {
+  return `${tableName}_merge`.slice(0, 63)
+}
+
+/** The unique index that ON CONFLICT needs to upsert on the merge columns. */
+function mergeIndexDdl(
+  schema: string,
+  tableName: string,
+  spec: TableDestination,
+  indexName = mergeIndexName(tableName)
+): string {
+  const mergeCols = (spec.mergeColumns ?? []).map(ident).join(", ")
+  return `CREATE UNIQUE INDEX ${ident(indexName)} ON ${ident(schema)}.${ident(tableName)} (${mergeCols})`
 }
 
 /**
  * Creates the destination table if absent, or applies additive evolution (new
  * columns) if present. Type changes and removals are not applied: the old
  * column stays until a replace destination rebuilds the table or an operator
- * alters it by hand.
+ * alters it by hand. An existing table's merge index is ensureMergeIndex's job.
  */
 export async function ensureTable(client: pg.ClientBase, spec: TableDestination, schema = "data"): Promise<void> {
   const existing = await client.query(
@@ -108,6 +119,62 @@ export async function ensureTable(client: pg.ClientBase, spec: TableDestination,
       await client.query(`ALTER TABLE ${ident(schema)}.${ident(spec.tableId)} ADD COLUMN ${ident(c.id)} ${pgType(c)}`)
     }
   }
+}
+
+/** A table's stored rows repeat the merge key its definition asks for. */
+export class MergeKeyConflictError extends Error {}
+
+/**
+ * Brings an existing table's merge index in line with its definition: created
+ * or rebuilt for the current merge columns, dropped when the table appends.
+ * Throws MergeKeyConflictError, before changing anything, when stored rows
+ * repeat the key: which of them to keep is not the platform's to decide. Rows
+ * with a null in the key never conflict, in the index or in this check. A
+ * replace table needs nothing, as its next run rebuilds it without the index.
+ */
+export async function ensureMergeIndex(client: pg.ClientBase, spec: TableDestination, schema = "data"): Promise<void> {
+  if (spec.action === "replace") return
+  const name = mergeIndexName(spec.tableId)
+  const existing = await client.query(
+    `SELECT array_agg(a.attname::text) AS columns
+     FROM pg_index i
+     JOIN pg_class ic ON ic.oid = i.indexrelid
+     JOIN pg_class t ON t.oid = i.indrelid
+     JOIN pg_namespace n ON n.oid = t.relnamespace
+     JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY(i.indkey)
+     WHERE n.nspname = $1 AND t.relname = $2 AND ic.relname = $3 AND i.indisunique
+     GROUP BY i.indexrelid`,
+    [schema, spec.tableId, name]
+  )
+  const have: string[] | null = existing.rows[0]?.columns ?? null
+  // ON CONFLICT matches an index by its set of columns, whatever their order
+  const want = spec.action === "merge" ? new Set(spec.mergeColumns ?? []) : null
+  if (have && want && have.length === want.size && have.every(c => want.has(c))) return
+
+  const table = `${ident(schema)}.${ident(spec.tableId)}`
+  if (want) {
+    const keys = [...want].map(ident)
+    const repeated = await client.query(
+      `SELECT count(*)::int AS n FROM (
+         SELECT 1 FROM ${table} WHERE ${keys.map(k => `${k} IS NOT NULL`).join(" AND ")}
+         GROUP BY ${keys.join(", ")} HAVING count(*) > 1
+       ) repeated`
+    )
+    const n = repeated.rows[0].n as number
+    if (n > 0) {
+      throw new MergeKeyConflictError(
+        `Table ${spec.tableId} cannot merge on ${[...want].join(", ")}: its stored rows have ${n} ` +
+          `${n === 1 ? "key" : "keys"} that more than one row shares. No stored rows were changed. ` +
+          `Merge on columns that together identify each row, or write to a new table id`
+      )
+    }
+  }
+  // Dropping an index blocks the table's readers until commit, and building one
+  // does not, so the new index is complete before the old one goes
+  const building = `${spec.tableId.slice(0, 57)}_rekey`
+  if (want) await client.query(mergeIndexDdl(schema, spec.tableId, spec, building))
+  if (have) await client.query(`DROP INDEX ${ident(schema)}.${ident(name)}`)
+  if (want) await client.query(`ALTER INDEX ${ident(schema)}.${ident(building)} RENAME TO ${ident(name)}`)
 }
 
 /** Insert chunk size; keeps parameter counts well under the wire limit. */
@@ -201,6 +268,12 @@ async function applyToDestination(
         throw new Error(
           `Table ${spec.tableId}: this run's output has more than one row per ` +
             `${(spec.mergeColumns ?? []).join(", ")}; deduplicate before returning it`
+        )
+      }
+      // The run's caller ensured the index, unless a newer definition owns the table by now
+      if ((err as { code?: string }).code === "42P10") {
+        throw new Error(
+          `Table ${spec.tableId}: the integration was changed while this run was in progress; run it again`
         )
       }
       throw err

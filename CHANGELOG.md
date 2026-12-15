@@ -5,6 +5,20 @@ the release's notes on the repository's Releases page, and says when a release
 changes the database (applied by `deploy/update.sh`) or the runtime images
 (rebuilt with `IMAGES=1`).
 
+## Unreleased
+
+- A table can change how it merges after it was created. A merge needs a unique
+  index on its key columns, and the index was made only together with the
+  table. A table changed to merge later, or given other merge columns, kept the
+  index it had, so every later run failed with "there is no unique or exclusion
+  constraint matching the ON CONFLICT specification"; one changed from merge to
+  append kept refusing repeated keys. A design session's test runs use a
+  separate table and so did not show it. Saving an integration now updates the
+  index. If rows already stored repeat the new key, saving is refused with a
+  message that says so, and no row is changed or removed. A table already in
+  this state is repaired by its next run, or that run fails with the same
+  message. No database migration.
+
 ## 1.2.0 (2026-12-11)
 
 Changes made in response to UNICEF's user acceptance test report of
