@@ -25,6 +25,7 @@ import {
   WEBHOOK_TOKEN_PATTERN
 } from "./webhooks.js"
 import { deleteIntegration, installIntegration, integrationUsage, validateDefinition } from "./install.js"
+import { MergeKeyConflictError } from "./destinations.js"
 import { getHomeSummary } from "./home.js"
 import { installLibraryEntry, listLibrary, loadLibraryEntry } from "./library.js"
 import { parseCron } from "./cron.js"
@@ -1315,7 +1316,14 @@ async function route(
       return
     }
     const body = await readJsonBody(req)
-    const result = await installLibraryEntry(pool, libraryPath, libraryInstallMatch[1], user.id)
+    let result: { version: number } | null
+    try {
+      result = await installLibraryEntry(pool, libraryPath, libraryInstallMatch[1], user.id)
+    } catch (err) {
+      if (!(err instanceof MergeKeyConflictError)) throw err
+      json(res, 409, { error: err.message })
+      return
+    }
     if (!result) {
       json(res, 404, { error: "unknown library entry" })
       return

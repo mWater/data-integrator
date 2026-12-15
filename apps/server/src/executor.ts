@@ -8,12 +8,15 @@ import path from "node:path"
 import { promisify } from "node:util"
 import pg from "pg"
 import { CatalogLayerState, JobHandle, JobPayload, JobResult, JOB_LIMIT_DEFAULTS, RasterArtifact, Runner, parseJobOutput } from "@mwater/integration-runner"
-import { IntegrationDefinition, JobLimitsSpec, RunResult } from "@data-integrator/definitions"
+import { IntegrationDefinition, JobLimitsSpec, RunResult, TableDestination } from "@data-integrator/definitions"
 import {
   applyRows,
   applyStagedTable,
   dropStagedTable,
+  ensureMergeIndex,
   ensureTable,
+  ident,
+  MergeKeyConflictError,
   StagedTable,
   stageTableFile,
   tableFileFormat
@@ -586,7 +589,7 @@ export async function executeRun(deps: ExecutorDeps, run: RunRow, opts?: RunOpti
       try {
         await createDraftSchema(client, scratch.sessionId)
         for (const dest of definition.destinations) {
-          if (dest.kind === "table") await ensureTable(client, dest, schema)
+          if (dest.kind === "table") await ensureScratchTable(client, dest, schema)
           else await ensureScratchLayer(client, scratch.sessionId, layerRowFor(dest.layerId), dest)
         }
       } finally {
@@ -654,6 +657,19 @@ export async function executeRun(deps: ExecutorDeps, run: RunRow, opts?: RunOpti
       if (!scratch && storedArtifacts.length > 0) await enableOutDbSession(client)
       await client.query("BEGIN")
       const rowCounts: Record<string, number> = {}
+      // An install that changes the merge columns updates the index itself;
+      // this repairs a table left without the right one. Skipped when a newer
+      // definition was installed while the job ran: the table's shape is its
+      if (!scratch) {
+        const installed = await client.query("SELECT version FROM app.integrations WHERE id = $1", [run.integration_id])
+        if (installed.rows[0]?.version === definitionVersion) {
+          const written = new Set([...Object.keys(output.data ?? {}), ...stagedTables.map(s => s.spec.tableId)])
+          for (const tableId of written) {
+            const spec = tableSpecs.get(tableId)
+            if (spec) await ensureMergeIndex(client, spec, schema)
+          }
+        }
+      }
       for (const [tableId, rows] of Object.entries(output.data ?? {})) {
         const spec = tableSpecs.get(tableId)
         if (!spec) throw new Error(`Rows for undeclared table ${tableId}`)
@@ -745,6 +761,21 @@ export async function executeRun(deps: ExecutorDeps, run: RunRow, opts?: RunOpti
     if (outDir) await rm(outDir, { recursive: true, force: true })
     if (inDir) await rm(inDir, { recursive: true, force: true })
     if (jobTmpDir) await rm(jobTmpDir, { recursive: true, force: true })
+  }
+}
+
+/**
+ * Provisions a design session's table. Its rows come from test runs, so when
+ * they repeat a merge key the session has just chosen the table starts over.
+ */
+async function ensureScratchTable(client: pg.ClientBase, spec: TableDestination, schema: string): Promise<void> {
+  await ensureTable(client, spec, schema)
+  try {
+    await ensureMergeIndex(client, spec, schema)
+  } catch (err) {
+    if (!(err instanceof MergeKeyConflictError)) throw err
+    await client.query(`DROP TABLE ${ident(schema)}.${ident(spec.tableId)}`)
+    await ensureTable(client, spec, schema)
   }
 }
 

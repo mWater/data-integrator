@@ -11,7 +11,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import pg from "pg"
 import { Runner } from "@mwater/integration-runner"
-import { IntegrationDefinition } from "@data-integrator/definitions"
+import { IntegrationDefinition, TableDestination } from "@data-integrator/definitions"
 import { migrate } from "../src/migrations.js"
 import { installIntegration } from "../src/install.js"
 import { loadLibraryEntry } from "../src/library.js"
@@ -202,6 +202,46 @@ test("second run: state chains, merge updates, current pointer advances", { skip
 
   const registered = await pool.query("SELECT count(*)::int AS n FROM data.rasters")
   assert.equal(registered.rows[0].n, 2)
+}, { timeout: 180_000 })
+
+test("a run restores a missing merge index, or says which rows prevent it", { skip: !AVAILABLE }, async () => {
+  const definition: IntegrationDefinition = {
+    id: "e2e_unindexed",
+    name: { _base: "en", en: "Unindexed" },
+    trigger: {},
+    runtime: "python",
+    destinations: [
+      {
+        kind: "table",
+        tableId: "e2e_unindexed_rows",
+        action: "merge",
+        mergeColumns: ["site"],
+        columns: [{ id: "site", type: "text" }, { id: "value", type: "number" }]
+      }
+    ],
+    code: `def run(ctx):\n    return {"data": {"e2e_unindexed_rows": [{"site": "a", "value": 2}]}}`,
+    contract: 2
+  }
+  const run = async () => {
+    await pool.query(`INSERT INTO app.runs (integration_id, trigger, status) VALUES ('e2e_unindexed', 'manual', 'queued')`)
+    const claimed = await claimNextRun(pool, "test-worker")
+    assert.ok(claimed)
+    await executeRun(deps, claimed!)
+    return (await pool.query("SELECT status, error FROM app.runs WHERE id = $1", [claimed!.id])).rows[0]
+  }
+  await installIntegration(pool, definition)
+  await pool.query("DROP INDEX data.e2e_unindexed_rows_merge")
+  await pool.query("INSERT INTO data.e2e_unindexed_rows (_run_id, site, value) VALUES (gen_random_uuid(), 'a', 1)")
+  const repaired = await run()
+  assert.equal(repaired.status, "succeeded", repaired.error ?? "")
+  assert.deepEqual((await pool.query("SELECT site, value FROM data.e2e_unindexed_rows")).rows, [{ site: "a", value: 2 }])
+
+  await pool.query("DROP INDEX data.e2e_unindexed_rows_merge")
+  await pool.query("INSERT INTO data.e2e_unindexed_rows (_run_id, site, value) VALUES (gen_random_uuid(), 'a', 3)")
+  const refused = await run()
+  assert.equal(refused.status, "failed")
+  assert.match(refused.error, /cannot merge on site: its stored rows have 1 key/)
+  assert.equal((await pool.query("SELECT 1 FROM data.e2e_unindexed_rows")).rowCount, 2)
 }, { timeout: 180_000 })
 
 test("settings reach ctx.params resolved; a rebuild starts from no state and an empty /work", { skip: !AVAILABLE }, async () => {
@@ -806,6 +846,41 @@ test("scratch run: session schema, preview layer, no install, cleanup", { skip: 
   )
   assert.equal((await pool.query("SELECT 1 FROM app.raster_layers WHERE session_id = $1", [sessionId])).rows.length, 0)
   await assert.rejects(() => access(deps.store.absolute(snapshot.rows[0].path)))
+}, { timeout: 180_000 })
+
+test("scratch run: a table whose test rows repeat a newly chosen merge key starts over", { skip: !AVAILABLE }, async () => {
+  const session = await pool.query(
+    `INSERT INTO app.agent_sessions (kind, status, messages, client_state, usage)
+     VALUES ('designer', 'active', '[]', '{}', '{}') RETURNING id`
+  )
+  const sessionId = session.rows[0].id as string
+  const run = async (setting: Pick<TableDestination, "action" | "mergeColumns">) => {
+    const inserted = await pool.query(
+      `INSERT INTO app.runs (session_id, trigger, status, heartbeat_at) VALUES ($1, 'agent', 'running', now()) RETURNING id`,
+      [sessionId]
+    )
+    const definition: IntegrationDefinition = {
+      id: "e2e_rekeyed",
+      name: { _base: "en", en: "Rekeyed" },
+      trigger: {},
+      runtime: "python",
+      destinations: [{ kind: "table", tableId: "e2e_rekeyed_rows", columns: [{ id: "site", type: "text" }], ...setting }],
+      code: `def run(ctx):\n    return {"data": {"e2e_rekeyed_rows": [{"site": "a"}]}}`,
+      contract: 2
+    }
+    await executeRun(
+      deps,
+      { id: inserted.rows[0].id, integration_id: null, trigger: "agent" },
+      { scratch: { sessionId, definition } }
+    )
+    const result = await pool.query("SELECT status, error FROM app.runs WHERE id = $1", [inserted.rows[0].id])
+    assert.equal(result.rows[0].status, "succeeded", result.rows[0].error ?? "")
+    return (await pool.query(`SELECT 1 FROM ${draftSchema(sessionId)}.e2e_rekeyed_rows`)).rowCount
+  }
+  assert.equal(await run({ action: "append" }), 1)
+  assert.equal(await run({ action: "append" }), 2)
+  assert.equal(await run({ action: "merge", mergeColumns: ["site"] }), 1)
+  await cleanupScratch(pool, deps.store, deps.workRoot, sessionId)
 }, { timeout: 180_000 })
 
 test("disk monitor kills a job that overruns its /work quota", { skip: !AVAILABLE }, async () => {

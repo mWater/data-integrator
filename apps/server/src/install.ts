@@ -3,9 +3,9 @@
 
 import { createHash } from "node:crypto"
 import pg from "pg"
-import { IntegrationDefinition } from "@data-integrator/definitions"
+import { IntegrationDefinition, TableDestination } from "@data-integrator/definitions"
 import { durationMs } from "./validation.js"
-import { ensureTable, ident } from "./destinations.js"
+import { ensureMergeIndex, ensureTable, ident } from "./destinations.js"
 import { ensureLayer } from "./catalog.js"
 import { refreshLayerMasks } from "./aoi.js"
 import { parseAoi } from "./settings.js"
@@ -191,6 +191,12 @@ function validateRules(definition: IntegrationDefinition): void {
   }
 }
 
+/** True when two specs of a table apply rows the same way, on the same key. */
+function sameMerge(a: TableDestination, b: TableDestination): boolean {
+  const key = (spec: TableDestination) => JSON.stringify([spec.action, spec.action === "merge" ? spec.mergeColumns : null])
+  return key(a) === key(b)
+}
+
 /** Lifecycle of an installed integration; design sessions only install certified definitions. */
 export type IntegrationStatus = "draft" | "ready"
 
@@ -199,9 +205,10 @@ export type IntegrationStatus = "draft" | "ready"
  * definition when it changed (an unchanged definition keeps its version, so
  * library re-syncs are no-ops), updates the integration row, and ensures
  * destination tables and layers exist with this integration as their sole
- * owner. The definition is the integration's single specification; library
- * installs copy the entry's defaults into it and updates carry
- * deployment-owned fields over. Design sessions run in a
+ * owner. A table that starts merging, or merges on other columns, is refused
+ * when its stored rows repeat the new key. The definition is the integration's
+ * single specification; library installs copy the entry's defaults into it and
+ * updates carry deployment-owned fields over. Design sessions run in a
  * scratch area and call this only at finish, with a cold-run-certified
  * definition. createdBy is the installing user, or null for CLI installs;
  * enabledOnCreate sets a new row's scheduler switch (imports land paused).
@@ -261,7 +268,7 @@ export async function installIntegration(
     }
     for (const dest of definition.destinations) {
       if (dest.kind === "table") {
-        const owner = await client.query("SELECT integration_id FROM app.data_tables WHERE id = $1", [dest.tableId])
+        const owner = await client.query("SELECT integration_id, spec FROM app.data_tables WHERE id = $1", [dest.tableId])
         if (owner.rows.length > 0 && owner.rows[0].integration_id !== definition.id) {
           throw new Error(`Table ${dest.tableId} is owned by ${owner.rows[0].integration_id}`)
         }
@@ -271,6 +278,10 @@ export async function installIntegration(
           [dest.tableId, definition.id, JSON.stringify(dest)]
         )
         await ensureTable(client, dest)
+        // Only when this install changes it: a table whose rows already repeat
+        // its key must not block a schedule or area edit, and its runs say so
+        const previous = owner.rows[0]?.spec as TableDestination | undefined
+        if (previous && !sameMerge(previous, dest)) await ensureMergeIndex(client, dest)
       } else {
         await ensureLayer(client, definition.id, dest)
       }
