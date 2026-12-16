@@ -6058,12 +6058,12 @@
     },
     {
       "_base": "en",
-      "en": "Only you can see this dashboard.",
-      "fr": "Vous seul pouvez voir ce tableau de bord.",
-      "pt": "Somente você pode ver este painel.",
-      "es": "Solo usted puede ver este panel.",
-      "mg": "Ianao ihany no afaka mahita ity tabilao fanaraha-maso ity.",
-      "sw": "Ni wewe pekee unayeweza kuona dashibodi hii."
+      "en": "Anyone signed in can open it from Drafts.",
+      "fr": "Toute personne connectée peut l’ouvrir depuis Brouillons.",
+      "pt": "Qualquer pessoa conectada pode abri-lo em Rascunhos.",
+      "es": "Cualquier persona que haya iniciado sesión puede abrirlo desde Borradores.",
+      "mg": "Afaka manokatra azy ao amin’ny Volavola izay rehetra tafiditra.",
+      "sw": "Mtu yeyote aliyeingia anaweza kuifungua kutoka Rasimu."
     },
     {
       "_base": "en",

@@ -683,7 +683,7 @@ export function SessionView({ sessionId, canDesign, isAdmin = false, userId }: S
                 </>
               ) : (
                 <>
-                  <b>{T`Not saved yet.`}</b> {T`Only you can see this dashboard.`}
+                  <b>{T`Not saved yet.`}</b> {T`Anyone signed in can open it from Drafts.`}
                 </>
               )}
             </span>
