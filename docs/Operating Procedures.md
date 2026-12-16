@@ -258,7 +258,7 @@ the database.
    `PUBLIC_HOSTNAME` out:
 
    ```sh
-   git clone --branch v1.2.1 https://github.com/mWater/data-integrator /opt/data-integrator
+   git clone --branch v1.2.2 https://github.com/mWater/data-integrator /opt/data-integrator
    ADMIN_EMAIL=you@example.org PUBLIC_HOSTNAME=integrator.example.org \
      bash /opt/data-integrator/deploy/setup.sh
    ```
@@ -312,7 +312,7 @@ Everything that changed after the backup is lost.
 3. Install the release that the backup came from. This also starts the service:
 
    ```sh
-   REF=v1.2.1 bash /opt/data-integrator/deploy/update.sh
+   REF=v1.2.2 bash /opt/data-integrator/deploy/update.sh
    ```
 
 4. Check the result, as in step 6 above.
@@ -336,7 +336,7 @@ the service restarts.
 6. Install the release, with its own number in place of this one:
 
    ```sh
-   REF=v1.2.1 bash /opt/data-integrator/deploy/update.sh
+   REF=v1.2.2 bash /opt/data-integrator/deploy/update.sh
    ```
 
    Add `IMAGES=1` before `bash` if the notes say so.
