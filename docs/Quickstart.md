@@ -132,9 +132,9 @@ sessions), `viewer` (read-only, plus Explore questions). More user commands:
 `user token <email> [name]`.
 
 Once the first admin exists, further users are managed in the UI under
-**Settings → Users** (add, reset password, change role, disable/enable), and
-every signed-in user can change their own password there. The CLI commands
-remain for bootstrap and for recovering a locked-out admin.
+**Settings → Manage Users** (add, reset password, change role, disable/enable),
+and every signed-in user can change their own password under Settings. The CLI
+commands remain for bootstrap and for recovering a locked-out admin.
 
 ## Run the server
 
@@ -190,7 +190,8 @@ directory, so the relative path defaults (`./library`, `./raster-store`,
 
 ## Design an integration with the agent
 
-In the UI: New Integration on the landing page, then describe what to build.
+In the UI: New Integration on the Integrations page, then describe what to
+build.
 From a terminal instead:
 
 ```sh
@@ -214,9 +215,9 @@ Rasters are also browsable as a STAC catalog at `/api/stac`. See
 
 ## Translate the interface
 
-Users pick their language under Settings; the choice is per browser. The
-catalog lives at `apps/ui/src/localizations.json` and ships with the app, so no
-configuration is needed to *use* a translation.
+Users pick their language from the globe in the top bar; the choice is per
+browser. The catalog lives at `apps/ui/src/localizations.json` and ships with
+the app, so no configuration is needed to *use* a translation.
 
 To add strings or languages, work from `apps/ui`:
 

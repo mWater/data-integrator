@@ -33,6 +33,12 @@ images do not change.
   run behaves differently, because the rules were never applied. A file
   exported before the upgrade is still refused: export it again, or delete the
   fields the message names.
+- New guides for users and administrators, a configuration manual, operating
+  procedures, and training sessions with exercises, all linked from the
+  README.
+- The restore steps in the Deployment guide are corrected. The env file goes in
+  place before `setup.sh` runs; copied in afterwards, it holds the old host's
+  database password and the service cannot connect.
 
 ## 1.2.1 (2026-12-15)
 

@@ -107,6 +107,20 @@ with. Its primary goal is SDG 6.
 
 ## Documentation
 
+Guides for the people who use and run a deployment:
+
+- [User Guide](docs/User%20Guide.md): finding data, Explore, dashboards and
+  exporting, for analysts
+- [Administrator Guide](docs/Administrator%20Guide.md): setup, users,
+  integrations, monitoring and failed runs, for national IT teams
+- [Configuration Manual](docs/Configuration%20Manual.md): every setting, its
+  default and its effect
+- [Operating Procedures](docs/Operating%20Procedures.md): checklists for daily
+  checks, failures, backup, restore and upgrade
+- [Training](docs/Training.md): three sessions with exercises and sample files
+
+Technical reference:
+
 - [Architecture](docs/Architecture.md): how the implementation is put together
 - [Database](docs/Database.md): schema, migrations, raster store layout
 - [API](docs/API.md): tokens, tables, rasters, STAC, webhooks, files

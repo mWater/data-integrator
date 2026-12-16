@@ -1,0 +1,156 @@
+{
+  "id": "training_water_points",
+  "name": {
+    "_base": "en",
+    "en": "Training water points"
+  },
+  "description": {
+    "_base": "en",
+    "en": "Loads a small, made-up list of water points from an uploaded CSV file. For training only: the places and figures are not real."
+  },
+  "source": {
+    "name": {
+      "_base": "en",
+      "en": "Made-up water point list"
+    },
+    "provider": "Data Integrator training materials",
+    "limitations": {
+      "_base": "en",
+      "en": "Invented for training. Do not use it for analysis."
+    }
+  },
+  "trigger": {},
+  "runtime": "python",
+  "limits": {
+    "cpus": 1,
+    "memoryMb": 512,
+    "timeoutMs": 120000
+  },
+  "files": {
+    "inventory": {
+      "description": {
+        "_base": "en",
+        "en": "The water point list, as a CSV file with the columns id, name, commune, longitude, latitude, type, working and users."
+      },
+      "accept": [
+        ".csv"
+      ]
+    }
+  },
+  "destinations": [
+    {
+      "kind": "table",
+      "tableId": "training_water_points",
+      "name": {
+        "_base": "en",
+        "en": "Training water points"
+      },
+      "description": {
+        "_base": "en",
+        "en": "Made-up water points with their location, type, whether they work and how many people use them."
+      },
+      "action": "replace",
+      "columns": [
+        {
+          "id": "id",
+          "name": {
+            "_base": "en",
+            "en": "Water point ID"
+          },
+          "type": "text"
+        },
+        {
+          "id": "name",
+          "name": {
+            "_base": "en",
+            "en": "Name"
+          },
+          "type": "text"
+        },
+        {
+          "id": "commune",
+          "name": {
+            "_base": "en",
+            "en": "Commune"
+          },
+          "type": "text"
+        },
+        {
+          "id": "location",
+          "name": {
+            "_base": "en",
+            "en": "Location"
+          },
+          "type": "geometry"
+        },
+        {
+          "id": "type",
+          "name": {
+            "_base": "en",
+            "en": "Type"
+          },
+          "type": "enum",
+          "enumValues": [
+            {
+              "id": "borehole",
+              "name": {
+                "_base": "en",
+                "en": "Borehole"
+              }
+            },
+            {
+              "id": "protected_well",
+              "name": {
+                "_base": "en",
+                "en": "Protected well"
+              }
+            },
+            {
+              "id": "spring",
+              "name": {
+                "_base": "en",
+                "en": "Spring"
+              }
+            },
+            {
+              "id": "standpipe",
+              "name": {
+                "_base": "en",
+                "en": "Standpipe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "working",
+          "name": {
+            "_base": "en",
+            "en": "Working"
+          },
+          "type": "boolean"
+        },
+        {
+          "id": "users",
+          "name": {
+            "_base": "en",
+            "en": "People served"
+          },
+          "type": "integer",
+          "units": "people"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "ranges": [
+      {
+        "destinationId": "training_water_points",
+        "field": "users",
+        "min": 0,
+        "max": 5000
+      }
+    ]
+  },
+  "code": "import csv\nimport os\n\nREQUIRED = [\"id\", \"name\", \"commune\", \"longitude\", \"latitude\", \"type\", \"working\", \"users\"]\n\n\ndef run(ctx):\n    path = os.path.join(ctx.in_dir, \"files\", \"inventory.csv\")\n    with open(path, encoding=\"utf-8-sig\", newline=\"\") as f:\n        reader = csv.DictReader(f)\n        missing = [c for c in REQUIRED if c not in (reader.fieldnames or [])]\n        if missing:\n            raise ValueError(f\"The file is missing these columns: {', '.join(missing)}\")\n        records = list(reader)\n\n    rows = []\n    for r in records:\n        rows.append({\n            \"id\": r[\"id\"],\n            \"name\": r[\"name\"],\n            \"commune\": r[\"commune\"],\n            \"location\": {\"type\": \"Point\", \"coordinates\": [float(r[\"longitude\"]), float(r[\"latitude\"])]},\n            \"type\": r[\"type\"],\n            \"working\": r[\"working\"].strip().lower() == \"yes\",\n            \"users\": int(r[\"users\"]),\n        })\n    print(f\"Read {len(rows)} water points\")\n    return {\"data\": {\"training_water_points\": rows}}\n",
+  "contract": 2
+}
