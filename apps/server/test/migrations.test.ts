@@ -122,6 +122,48 @@ test("0004 gives stored definitions without a trigger an empty one, and leaves t
   }
 })
 
+test("0008 removes validation rules no run applies, so the integration can be saved again", { skip: !DB_AVAILABLE }, async () => {
+  const range = { destinationId: "unit_rows", field: "level", min: 0 }
+  const base = {
+    name: { _base: "en", en: "Validation fields" },
+    trigger: {},
+    runtime: "node",
+    destinations: [{ kind: "table", tableId: "unit_rows", action: "append", columns: [{ id: "level", type: "number" }] }],
+    code: "",
+    contract: 2
+  }
+  // What each stored block becomes; undefined is no block
+  const cases: Record<string, { before: unknown; after: unknown }> = {
+    rules_by_table: { before: { unit_rows: { minRows: 1, requiredColumns: ["level"] } }, after: undefined },
+    rules_null: { before: null, after: undefined },
+    rules_mixed: { before: { expectedCadence: "P1D", ranges: [range], maxRows: 10 }, after: { expectedCadence: "P1D", ranges: [range] } },
+    rules_valid: { before: { ranges: [range] }, after: { ranges: [range] } },
+    rules_absent: { before: undefined, after: undefined }
+  }
+  for (const [id, { before }] of Object.entries(cases)) {
+    await insertIntegration(id)
+    const destinations = [{ ...base.destinations[0], tableId: `${id}_rows` }]
+    const definition = JSON.stringify({ ...base, id, destinations, validation: before })
+    await pool.query("UPDATE app.integrations SET definition = $2 WHERE id = $1", [id, definition])
+    await pool.query("UPDATE app.integration_versions SET definition = $2 WHERE integration_id = $1", [id, definition])
+  }
+  const stored = async (id: string) =>
+    (await pool.query("SELECT definition FROM app.integrations WHERE id = $1", [id])).rows[0].definition as IntegrationDefinition
+  const reschedule = async (id: string) => installIntegration(pool, { ...(await stored(id)), trigger: { cron: "0 6 * * *" } })
+  await assert.rejects(reschedule("rules_by_table"), /Unknown validation field/)
+
+  await pool.query(await readFile(path.join(MIGRATIONS_DIR, "0008_validation_fields.sql"), "utf8"))
+
+  for (const [id, { after }] of Object.entries(cases)) {
+    const archived = await pool.query("SELECT definition FROM app.integration_versions WHERE integration_id = $1", [id])
+    for (const definition of [await stored(id), archived.rows[0].definition]) {
+      assert.deepEqual(definition.validation, after, id)
+      assert.equal("validation" in definition, after !== undefined, id)
+    }
+  }
+  assert.equal((await reschedule("rules_by_table")).version, 2)
+})
+
 test("check constraints reject invalid enum values", { skip: !DB_AVAILABLE }, async () => {
   await assert.rejects(
     pool.query(`INSERT INTO app.runs (integration_id, trigger, status) VALUES ('test-int', 'bogus', 'queued')`),
