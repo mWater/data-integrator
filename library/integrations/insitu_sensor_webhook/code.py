@@ -103,7 +103,9 @@ def _event_for_log(raw):
 def run(ctx):
     candidates = []
     rejected = []
-    _collect_events(ctx.webhook_data, candidates, rejected)
+    # None when no event is pending: a manual run, or the first run after install
+    if ctx.webhook_data is not None:
+        _collect_events(ctx.webhook_data, candidates, rejected)
     structural_rejected_count = len(rejected)
 
     readings = {}

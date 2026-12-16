@@ -10,6 +10,11 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 **Database changes:** one migration, applied by `deploy/update.sh`. The runtime
 images do not change.
 
+- The In-situ Sensor Webhook integration no longer flags a run that had no
+  readings to load. Its first run after install, or any run started by hand
+  with nothing received, was reported as "1 of 1 readings were left out as
+  malformed". Update the integration from the Library page to get the fix. The
+  designer is now told that a run can have no deliveries.
 - An integration saved by an early version can be edited, exported and
   imported again. Its `validation` block could hold rules this platform has
   never applied, such as a minimum row count or required columns. Since 1.0.0
