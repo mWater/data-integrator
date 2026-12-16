@@ -187,10 +187,11 @@ const COOKIE_MAX_AGE = 30 * 24 * 3600
  * The HTTP API: layer discovery, snapshot-pinned tiles, integrations browse
  * with manual runs and table previews, designer session API with SSE event
  * streams, and the built SPA.
- * @param agent - Session service; null when no model is configured
+ * @param agent - Session service; null when this server runs no design sessions
  * @param runs - Manual-run service; null when the host has no job runner
- * @param ai - Live AI settings; while AI is off the session services are
- *   withheld. Null leaves the services as given, with no provider
+ * @param ai - Live AI settings; while AI is off no session is created and no
+ *   message sent, but stored ones stay readable. Null leaves the services as
+ *   given, with no provider
  * @param viteDevUrl - Live Vite origin; null serves the built SPA from dist
  */
 export function createApiServer(
@@ -1775,7 +1776,7 @@ async function route(
   }
 
   if (pathname.startsWith("/api/sessions")) {
-    await routeSessions(pool, agent, dashboardAgent, assistantAgent, aiProvider, files, user, req, res, url)
+    await routeSessions(pool, ai === null || ai.configured(), sessionServices, aiProvider, files, user, req, res, url)
     return
   }
 
@@ -2028,12 +2029,16 @@ async function serveRasterTile(
   res.end(png)
 }
 
-/** Handles the /api/sessions routes; design actions need editor or admin, assistant chats are open to viewers. */
+/**
+ * Handles the /api/sessions routes; design actions need editor or admin,
+ * assistant chats are open to viewers. Only creating a session and sending a
+ * message need a model: past sessions are stored, so with AI off they can
+ * still be listed, read, saved and deleted.
+ */
 async function routeSessions(
   pool: pg.Pool,
-  agent: AgentService | null,
-  dashboardAgent: AgentService | null,
-  assistantAgent: AgentService | null,
+  aiOn: boolean,
+  services: AgentService[],
   aiProvider: AiProvider | null,
   files: FileApiOptions | null,
   user: AuthUser,
@@ -2044,6 +2049,10 @@ async function routeSessions(
   const isViewer = user.role === "viewer"
   const [pathname, search] = url.split("?")
   const searchParams = new URLSearchParams(search ?? "")
+  const serviceFor = (kind: string) => services.find(service => service.kind === kind) ?? null
+  const agent = serviceFor("designer")
+  const dashboardAgent = serviceFor("dashboard")
+  const assistantAgent = serviceFor("assistant")
 
   // A hosted provider means every session send leaves the deployment, so the
   // one-time acknowledgement is enforced here, not just in the UI: creating a
@@ -2066,8 +2075,8 @@ async function routeSessions(
       json(res, 403, { error: "Viewers cannot run design sessions" })
       return
     }
-    const service = kind === "dashboard" ? dashboardAgent : kind === "assistant" ? assistantAgent : agent
-    if (!service) {
+    const service = serviceFor(kind)
+    if (!aiOn || !service) {
       json(res, 503, { error: "AI features are off: an admin sets the model provider in Settings" })
       return
     }
@@ -2206,7 +2215,7 @@ async function routeSessions(
     return
   }
 
-  const agentService = ownerKind === "dashboard" ? dashboardAgent : ownerKind === "assistant" ? assistantAgent : agent
+  const agentService = serviceFor(ownerKind)
   if (!agentService) {
     json(res, 503, { error: "AI features are off: an admin sets the model provider in Settings" })
     return
@@ -2279,6 +2288,10 @@ async function routeSessions(
   }
 
   if (sub === "/messages" && req.method === "POST") {
+    if (!aiOn) {
+      json(res, 503, { error: "AI features are off: an admin sets the model provider in Settings" })
+      return
+    }
     if (await ackMissing()) return
     const body = await readJsonBody(req)
     const text = String(body.text ?? "").trim()

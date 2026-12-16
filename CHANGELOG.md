@@ -10,6 +10,11 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 **Database changes:** one migration, applied by `deploy/update.sh`. The runtime
 images do not change.
 
+- Turning AI off no longer hides past work. Explore showed an error in place of
+  past questions, the Agent activity page did not load, and unsaved dashboards
+  and draft integrations were missing from their lists. All of them can now be
+  opened and deleted with AI off, and an unsaved dashboard can be saved. Asking
+  a new question or continuing a session still needs AI.
 - The bar above an unsaved dashboard no longer says "Only you can see this
   dashboard". Anyone signed in can open it from Drafts, and the bar now says
   so. Who can open a draft has not changed.
