@@ -5,10 +5,11 @@ the release's notes on the repository's Releases page, and says when a release
 changes the database (applied by `deploy/update.sh`) or the runtime images
 (rebuilt with `IMAGES=1`).
 
-## Unreleased
+## 1.2.2 (2026-12-16)
 
-**Database changes:** one migration, applied by `deploy/update.sh`. The runtime
-images do not change.
+Adds guides for users and administrators, with training exercises, and fixes
+four problems. **Database changes:** one migration, applied by
+`deploy/update.sh`. The runtime images do not change.
 
 - Turning AI off no longer hides past work. Explore showed an error in place of
   past questions, the Agent activity page did not load, and unsaved dashboards
