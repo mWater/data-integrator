@@ -697,6 +697,15 @@ test("the sensor webhook entry flags a batch it left readings out of", { skip: !
     }
   ])
 
+  // A run with no delivery pending, such as a manual one, raises no flag and keeps what is stored
+  await pool.query(`INSERT INTO app.runs (integration_id, trigger, status) VALUES ('insitu_sensor_webhook', 'manual', 'queued')`)
+  const empty = await claimNextRun(pool, "test-worker")
+  await executeRun(deps, empty!)
+  const emptyRun = await pool.query("SELECT status, error, flags FROM app.runs WHERE id = $1", [empty!.id])
+  assert.equal(emptyRun.rows[0].status, "succeeded", emptyRun.rows[0].error)
+  assert.equal(emptyRun.rows[0].flags, null)
+  assert.equal((await pool.query("SELECT count(*)::int AS n FROM data.sensor_readings")).rows[0].n, 3)
+
   // A clean batch raises none
   await pool.query("INSERT INTO app.webhook_events (integration_id, payload) VALUES ('insitu_sensor_webhook', $1)", [JSON.stringify(reading)])
   await pool.query(`INSERT INTO app.runs (integration_id, trigger, status) VALUES ('insitu_sensor_webhook', 'webhook', 'queued')`)

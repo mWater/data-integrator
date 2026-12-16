@@ -268,7 +268,8 @@ history-depth settings, and work incrementally from the state otherwise.
 catalog maps each declared raster layerId to {snapshots: [{timestamp, timestampEnd?,
 sources}]} already promoted, ascending. Use it within incremental runs to skip periods
 already published; return no artifact for a period that needs no update.
-webhookData is the batch of deliveries since the last run. Never fail the whole
+webhookData is the batch of deliveries since the last run, or null when there were none
+(a manual run, every test run): that is not a malformed event and needs no warning. Never fail the whole
 batch on a malformed event: load the valid events, skip the bad ones, print each
 rejection in the log, and return one warning saying how many were left out and why.
 Return: {data?: {tableId: [row objects matching declared columns]}, tables?: [{tableId,
