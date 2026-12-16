@@ -84,10 +84,11 @@ before(async () => {
 
   ai = new AiRuntime(DEFAULT_AGENT_TUNING)
   const assistant = AgentService.forAssistant(pool, { pool, model: ai.model })
+  const dashboards = AgentService.forDashboard(pool, { pool, model: ai.model })
   server = createApiServer(
     pool,
     new TileRenderer(new RasterStore("/nonexistent"), "/nonexistent"),
-    null, null, null, null, null, null, null,
+    null, null, null, dashboards, null, null, null,
     assistant,
     ai
   )
@@ -201,6 +202,40 @@ test("http: saving tests the endpoint, applies at once, and never returns the ke
   assert.equal(cleared.status, 200)
   assert.equal(ai.configured(), false)
   assert.equal(await getSetting(pool, AI_KEY), null)
+})
+
+test("http: with AI off, past sessions can be read and deleted but not continued", { skip: !DB_AVAILABLE }, async () => {
+  const saved = await call("/api/settings/ai", adminBearer, {
+    method: "PUT",
+    body: JSON.stringify({ provider: "custom", model: "local-model", baseUrl: endpointUrl })
+  })
+  assert.equal(saved.status, 200)
+  const ids: Record<string, string> = {}
+  for (const kind of ["assistant", "dashboard"]) {
+    const created = await call("/api/sessions", editorBearer, { method: "POST", body: JSON.stringify({ kind }) })
+    assert.equal(created.status, 201, kind)
+    ids[kind] = (await created.json()).sessionId
+  }
+  await call("/api/settings/ai", adminBearer, { method: "DELETE" })
+  assert.equal(ai.configured(), false)
+
+  const list = await call("/api/sessions", editorBearer)
+  assert.equal(list.status, 200)
+  const listed = ((await list.json()).sessions as { id: string }[]).map(s => s.id)
+  for (const kind of ["assistant", "dashboard"]) {
+    assert.ok(listed.includes(ids[kind]), kind)
+    assert.equal((await call(`/api/sessions/${ids[kind]}`, editorBearer)).status, 200, kind)
+    const sent = await call(`/api/sessions/${ids[kind]}/messages`, editorBearer, { method: "POST", body: JSON.stringify({ text: "hi" }) })
+    assert.equal(sent.status, 503, kind)
+    assert.match((await sent.json()).error, /AI features are off/)
+  }
+  // Explore chats stay private to their creator
+  const others = (await (await call("/api/sessions", adminBearer)).json()).sessions as { id: string }[]
+  assert.ok(!others.some(s => s.id === ids.assistant))
+
+  for (const kind of ["assistant", "dashboard"]) {
+    assert.equal((await call(`/api/sessions/${ids[kind]}`, editorBearer, { method: "DELETE" })).status, 200, kind)
+  }
 })
 
 test("http: switching provider asks everyone to accept the data notice again", { skip: !DB_AVAILABLE }, async () => {

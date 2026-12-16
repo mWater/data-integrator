@@ -482,7 +482,9 @@ without notice and are not documented here:
 - AI: provider settings (`/api/settings/ai`), catalog translation
   (`/api/settings/translate-catalog`), the data-processing acknowledgement
   (`/api/me/ai-acknowledge`), and agent sessions (`/api/sessions/...`:
-  designer, dashboard builder, Explore).
+  designer, dashboard builder, Explore). With AI off, creating a session and
+  sending a message answer 503; past sessions can still be listed, read, saved
+  and deleted.
 - Dashboards: `/api/dashboards/...` (list, save, version history and restore,
   rename, publish, and the view surface public dashboards use without a session).
 - Static assets: `/basemap/...` (basemap proxy), `/kit/...` (dashboard
