@@ -5,6 +5,22 @@ the release's notes on the repository's Releases page, and says when a release
 changes the database (applied by `deploy/update.sh`) or the runtime images
 (rebuilt with `IMAGES=1`).
 
+## Unreleased
+
+**Database changes:** one migration, applied by `deploy/update.sh`. The runtime
+images do not change.
+
+- An integration saved by an early version can be edited, exported and
+  imported again. Its `validation` block could hold rules this platform has
+  never applied, such as a minimum row count or required columns. Since 1.0.0
+  saving a definition with any field but `expectedCadence` and `ranges` is
+  refused, so changing the schedule, area, settings or name of such an
+  integration failed, and so did importing its exported file. The migration
+  removes those fields from stored definitions; ranges and cadences stay. No
+  run behaves differently, because the rules were never applied. A file
+  exported before the upgrade is still refused: export it again, or delete the
+  fields the message names.
+
 ## 1.2.1 (2026-12-15)
 
 Fixes tables whose merge setting changed after they were created. No
