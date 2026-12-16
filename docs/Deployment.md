@@ -368,8 +368,10 @@ changes `runtimes/` (its release notes say so); rebuilding the images is
 slow. Runs in progress when the service restarts are failed by the reaper and
 retried on their next schedule.
 
-Migrations are forward-only. To roll back a release, restore the backup taken
-before the update (below) and run `update.sh` with the previous release's tag.
+Migrations are forward-only. To roll back a release,
+[restore on the same host](Operating%20Procedures.md#on-the-same-server) the
+backup taken before the update, and run `update.sh` with the previous
+release's tag.
 `update.sh` stops at the first failing step; until its migrate step has run
 the database is unchanged, so fixing the cause and re-running it, or running
 it with the previous tag, recovers.
@@ -386,10 +388,20 @@ Back up these, together:
 | File store | file-level copy or snapshot | Every uploaded file version |
 
 `/work` holds integrations' caches and can be rebuilt by cold runs; the tile
-cache rebuilds itself. To restore, install with `setup.sh`, stop the service,
-restore the env file, the database and both stores to the same paths, and run
+cache rebuilds itself. Dump the database before copying the stores, so that
+every file it refers to is in the copy.
+
+To restore on a new host, put the env file at `/etc/data-integrator/env`
+**before** running `setup.sh`: the script keeps the file's secret key and
+writes the new host's database password into it. A file copied in afterwards
+carries the old password, and the service cannot connect. Then stop the
+service, restore the dump with `pg_restore --clean --create`, copy both stores
+back, and run `setup.sh` again. [Operating
+Procedures](Operating%20Procedures.md#restore) has the commands, a backup
+script, and the steps for restoring on the same host. If the raster store
+moved to another path, also run
 `node apps/server/dist/cli.js register-rasters --all` (as the `integrator`
-user, with the env file loaded) if the raster store moved.
+user, with the env file loaded).
 
 ## Monitoring
 
