@@ -10,6 +10,9 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 **Database changes:** one migration, applied by `deploy/update.sh`. The runtime
 images do not change.
 
+- The bar above an unsaved dashboard no longer says "Only you can see this
+  dashboard". Anyone signed in can open it from Drafts, and the bar now says
+  so. Who can open a draft has not changed.
 - The In-situ Sensor Webhook integration no longer flags a run that had no
   readings to load. Its first run after install, or any run started by hand
   with nothing received, was reported as "1 of 1 readings were left out as

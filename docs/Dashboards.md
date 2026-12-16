@@ -207,7 +207,8 @@ One more AgentImplementation on the harness (`agent_sessions.kind = 'dashboard'`
   takes the slug from the user's dialog and refuses one another dashboard already has.
   Discard deletes the session (`DELETE /api/sessions/:id`, creator or admin); saved
   versions are untouched. Leaving the page with unsaved work asks first, and the
-  draft stays listed under Drafts on the dashboard list.
+  draft stays listed under Drafts on the dashboard list, where anyone signed in can
+  open it.
 - Runtime errors in the preview cross the bridge: steered into a running loop, or
   attached to the next user message when the loop is paused (never auto-resuming it,
   so a broken build cannot burn tokens unattended).
