@@ -360,7 +360,7 @@ Releases page; the notes say when a release changes the database or
 `runtimes/`. Back up first (see [Backups](#backups)), then:
 
 ```sh
-REF=v1.2.2 bash /opt/data-integrator/deploy/update.sh
+REF=v1.2.3 bash /opt/data-integrator/deploy/update.sh
 ```
 
 `update.sh` checks out the given tag, branch or commit, rebuilds, applies

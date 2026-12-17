@@ -213,5 +213,5 @@ Installs a release. See [Upgrade](Operating%20Procedures.md#upgrade).
 
 | Name | Default | Effect |
 |---|---|---|
-| `REF` | What is already on the server | The release to install, such as `v1.2.2` |
+| `REF` | What is already on the server | The release to install, such as `v1.2.3` |
 | `IMAGES` | 0 | 1 also rebuilds the sandbox images. The release notes say when this is needed |
