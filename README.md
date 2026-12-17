@@ -13,6 +13,9 @@ Hub, with initial deployments in Angola and Madagascar. It is the reference
 implementation of the vendor-neutral architecture in
 [docs/spec/](docs/spec/).
 
+All of the documentation, for users, administrators and developers, is listed
+under [Documentation](#documentation).
+
 ## What it does
 
 - **Integrations.** Each data source is one integration: a definition
@@ -99,15 +102,19 @@ with. Its primary goal is SDG 6.
   languages. Every table can be exported in open formats, and every row
   records which run loaded it and from what.
 
-## Getting started
-
-- [Quickstart](docs/Quickstart.md): a development install on one machine.
-- [Deployment](docs/Deployment.md): a production install on a dedicated
-  Ubuntu host, with TLS, updates and backups.
-
 ## Documentation
 
-Guides for the people who use and run a deployment:
+Every document for the platform is listed here. The User Guide and the
+Training are also in French and Portuguese; the other documents are in
+English.
+
+### Installing
+
+- [Quickstart](docs/Quickstart.md): a development install on one machine
+- [Deployment](docs/Deployment.md): a production install on a dedicated
+  Ubuntu host, with TLS, updates and backups
+
+### Using and running a deployment
 
 - [User Guide](docs/User%20Guide.md): finding data, Explore, dashboards and
   exporting, for analysts. Also in [French](docs/fr/User%20Guide.md) and
@@ -118,12 +125,13 @@ Guides for the people who use and run a deployment:
   default and its effect
 - [Operating Procedures](docs/Operating%20Procedures.md): checklists for daily
   checks, failures, backup, restore and upgrade
-- [Training](docs/Training.md): three sessions with exercises and sample files.
-  Also in [French](docs/fr/Training.md) and [Portuguese](docs/pt/Training.md)
+- [Training](docs/Training.md): three sessions with exercises, and the
+  [sample files](docs/training/) they use. Also in [French](docs/fr/Training.md)
+  and [Portuguese](docs/pt/Training.md)
 - [Running Costs and Sizing](docs/Running%20Costs%20and%20Sizing.md): AI cost
   per task and model, and three deployment sizes with monthly costs
 
-Technical reference:
+### Technical reference
 
 - [Architecture](docs/Architecture.md): how the implementation is put together
 - [Database](docs/Database.md): schema, migrations, raster store layout
@@ -131,11 +139,24 @@ Technical reference:
 - [Dashboards](docs/Dashboards.md): agent-designed dashboards over frozen SQL
 - [Integration Files](docs/Integration%20Files.md): uploaded files integrations read
 - [Exceptions Register](docs/Exceptions%20Register.md): proprietary dependencies (only optional hosted AI models) and their justification
+- [Integration library](library/README.md): the bundled integrations, agent
+  skills and design prompts, and how library entries are installed
+- [Integration runner](packages/runner/README.md) and
+  [definition types](packages/definitions/README.md): the published sandbox
+  runner package and the TypeScript types for integration definitions
 - [Privacy](PRIVACY.md): the personal data the platform holds, where data can leave a deployment, and personal data in integrated sources
 - [System Architecture](docs/spec/System%20Architecture.md),
   [Integration Library Specification](docs/spec/Integration%20Library%20Specification.md),
   [Interoperability and Standards Mapping](docs/spec/Interoperability%20and%20Standards%20Mapping.md):
-  the vendor-neutral specifications
+  the vendor-neutral specifications, also as PDFs in [docs/pdf/](docs/pdf/)
+
+### The project
+
+- [Changelog](CHANGELOG.md): what each release changed, and whether it
+  changes the database or the runtime images
+- [Contributing](CONTRIBUTING.md), [Security](SECURITY.md) and the
+  [code of conduct](CODE_OF_CONDUCT.md)
+- [License](LICENSE) and [NOTICE](NOTICE)
 
 ## Repository layout
 
