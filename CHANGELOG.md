@@ -7,6 +7,10 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- The README's Documentation section now lists every document in one place:
+  installing, using and running a deployment, the technical reference and
+  the project files, with the French and Portuguese guides beside their
+  English versions.
 - Adds French and Portuguese versions of the User Guide and Training, in
   `docs/fr` and `docs/pt`, with screenshots of the interface in each
   language. Their wording for buttons and pages matches the interface.
