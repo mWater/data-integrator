@@ -14,6 +14,8 @@ Related documents:
   routine work
 - [User Guide](User%20Guide.md): for the people who use the data
 - [Training](Training.md): exercises for new administrators
+- [Running Costs and Sizing](Running%20Costs%20and%20Sizing.md): AI costs and
+  server sizes
 
 Contents:
 
@@ -170,6 +172,8 @@ their first request. They are asked again if you change the provider.
 the whole deployment may use in a day. Providers charge by the token. The
 defaults are 5 million for each user and 25 million for the deployment. Set a
 spending limit in your account with the provider too.
+[Running Costs and Sizing](Running%20Costs%20and%20Sizing.md) gives the cost
+of each task with each recommended model.
 
 To turn the features off, choose **Off** and click **Turn Off AI**. This also
 deletes the saved key.
