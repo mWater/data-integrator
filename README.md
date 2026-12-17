@@ -118,6 +118,8 @@ Guides for the people who use and run a deployment:
 - [Operating Procedures](docs/Operating%20Procedures.md): checklists for daily
   checks, failures, backup, restore and upgrade
 - [Training](docs/Training.md): three sessions with exercises and sample files
+- [Running Costs and Sizing](docs/Running%20Costs%20and%20Sizing.md): AI cost
+  per task and model, and three deployment sizes with monthly costs
 
 Technical reference:
 

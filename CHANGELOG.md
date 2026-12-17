@@ -5,6 +5,13 @@ the release's notes on the repository's Releases page, and says when a release
 changes the database (applied by `deploy/update.sh`) or the runtime images
 (rebuilt with `IMAGES=1`).
 
+## Unreleased
+
+- Adds Running Costs and Sizing: the AI cost of an Explore question, a
+  dashboard and a design session with each recommended model, measured from
+  the provider's billing records with prompt caching, and three deployment
+  sizes with their servers and monthly hosting and AI costs.
+
 ## 1.2.2 (2026-12-16)
 
 Adds guides for users and administrators, with training exercises, and fixes

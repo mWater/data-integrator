@@ -27,6 +27,8 @@ library integrations and a handful of concurrent operators): a single host
 with 4 vCPUs, 8 GB of memory (16 GB to run several large jobs at once) and
 100 GB of disk. Size disk to the raster layers installed and memory to the
 number of jobs that should run at once.
+[Running Costs and Sizing](Running%20Costs%20and%20Sizing.md) gives three
+deployment sizes with their monthly hosting and AI costs.
 
 The design scales in these ways:
 
