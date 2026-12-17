@@ -110,14 +110,16 @@ with. Its primary goal is SDG 6.
 Guides for the people who use and run a deployment:
 
 - [User Guide](docs/User%20Guide.md): finding data, Explore, dashboards and
-  exporting, for analysts
+  exporting, for analysts. Also in [French](docs/fr/User%20Guide.md) and
+  [Portuguese](docs/pt/User%20Guide.md)
 - [Administrator Guide](docs/Administrator%20Guide.md): setup, users,
   integrations, monitoring and failed runs, for national IT teams
 - [Configuration Manual](docs/Configuration%20Manual.md): every setting, its
   default and its effect
 - [Operating Procedures](docs/Operating%20Procedures.md): checklists for daily
   checks, failures, backup, restore and upgrade
-- [Training](docs/Training.md): three sessions with exercises and sample files
+- [Training](docs/Training.md): three sessions with exercises and sample files.
+  Also in [French](docs/fr/Training.md) and [Portuguese](docs/pt/Training.md)
 - [Running Costs and Sizing](docs/Running%20Costs%20and%20Sizing.md): AI cost
   per task and model, and three deployment sizes with monthly costs
 

@@ -2,7 +2,8 @@
 
 Three sessions that teach a national team to use and run the Data Integrator.
 Someone can lead them, in a room or online, or a person can work through them
-alone.
+alone. They are also in [French](fr/Training.md) and
+[Portuguese](pt/Training.md).
 
 | Session | For | Time | Needs the role |
 |---|---|---|---|

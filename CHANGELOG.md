@@ -7,6 +7,9 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- Adds French and Portuguese versions of the User Guide and Training, in
+  `docs/fr` and `docs/pt`, with screenshots of the interface in each
+  language. Their wording for buttons and pages matches the interface.
 - Adds Running Costs and Sizing: the AI cost of an Explore question, a
   dashboard and a design session with each recommended model, measured from
   the provider's billing records with prompt caching, and three deployment
