@@ -7,7 +7,8 @@ out into a spreadsheet or a report.
 
 You need a web browser and an account. Your administrator creates the account.
 Setting up and running the platform is covered in the
-[Administrator Guide](Administrator%20Guide.md).
+[Administrator Guide](Administrator%20Guide.md). This guide is also in
+[French](fr/User%20Guide.md) and [Portuguese](pt/User%20Guide.md).
 
 - [Words used in this guide](#words-used-in-this-guide)
 - [Sign in](#sign-in)
