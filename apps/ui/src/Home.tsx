@@ -250,7 +250,7 @@ function Problems({ problems }: { problems: HomeProblem[] }) {
     <div className="home-alerts">
       {shown.map(problem => (
         <a className="home-alert" key={problem.id} href={`#/integration/${problem.id}`}>
-          <span className="chip chip-failed">{problem.status}</span>
+          <span className="chip chip-failed">{ended(problem.status)}</span>
           <span className="grow">
             <b>{localizeData(problem.name)}</b> {ended(problem.status)} {since(problem.failedAt) ?? T`recently`}
             {problem.error ? `. ${problem.error}` : ""}

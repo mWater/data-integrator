@@ -7,6 +7,11 @@ changes the database (applied by `deploy/update.sh`) or the runtime images
 
 ## Unreleased
 
+- The home page's warning badge for a failed or timed-out run now shows the
+  status in the interface language instead of the raw word "failed".
+- Fixes the grammar of the home page's summary line and the Explore card in
+  Portuguese and Spanish, so they read correctly for any number of
+  integrations and data sources.
 - The README's Documentation section now lists every document in one place:
   installing, using and running a deployment, the technical reference and
   the project files, with the French and Portuguese guides beside their
