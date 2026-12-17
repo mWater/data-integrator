@@ -5,7 +5,12 @@ the release's notes on the repository's Releases page, and says when a release
 changes the database (applied by `deploy/update.sh`) or the runtime images
 (rebuilt with `IMAGES=1`).
 
-## Unreleased
+## 1.2.3 (2026-12-17)
+
+Adds a note on running costs and sizing, French and Portuguese versions of
+the User Guide and Training, and one list of all the documentation in the
+README, and fixes the home page in Portuguese and Spanish. No database
+migration, and the runtime images do not change.
 
 - The home page's warning badge for a failed or timed-out run now shows the
   status in the interface language instead of the raw word "failed".
