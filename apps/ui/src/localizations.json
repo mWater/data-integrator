@@ -2775,8 +2775,8 @@
       "_base": "en",
       "en": "{0} keeping {1} current",
       "fr": "Mise à jour de {1} par {0}",
-      "pt": "{0} mantendo {1} atualizado",
-      "es": "{0} mantienen {1} actualizadas",
+      "pt": "{0} mantendo {1} em dia",
+      "es": "{0} manteniendo {1} al día",
       "mg": "{0} mitazona an’i {1} ho vaovao hatrany",
       "sw": "{0} inasasisha {1}"
     },
@@ -2793,8 +2793,8 @@
       "_base": "en",
       "en": "Reads all {0}",
       "fr": "Consulte l’ensemble des {0}",
-      "pt": "Lê todos os {0}",
-      "es": "Consulta las {0} fuentes",
+      "pt": "Lê todas as {0}",
+      "es": "Consulta todas las {0}",
       "mg": "Mamaky ny {0} rehetra",
       "sw": "Husoma {0} zote"
     },
